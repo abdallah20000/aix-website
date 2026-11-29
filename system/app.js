@@ -238,6 +238,28 @@ $("loginForm").addEventListener("submit", async e => {
   if (error) { $("loginErr").textContent = arErr(error); return; }
   demo = false; api = realApi(); boot();
 });
+function ensureSb() { if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); return sb; }
+$("signupBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  const email = $("email").value.trim(), password = $("password").value;
+  if (!email || password.length < 8) { $("loginErr").textContent = "اكتب إيميلك وباسورد 8 حروف أو أكتر، وبعدين دوس «إنشاء حساب جديد»"; return; }
+  if (!ensureSb()) { $("loginErr").textContent = "مكتبة الاتصال ما اتحمّلتش — جرّب تاني"; return; }
+  $("signupBtn").disabled = true;
+  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+  $("signupBtn").disabled = false;
+  if (error) { $("loginErr").textContent = arErr(error); return; }
+  if (data.session) { demo = false; api = realApi(); boot(); toast("اتعمل حسابك — الأدمن هيديك الصلاحيات"); }
+  else toast("اتعمل حسابك ✓ افتح إيميلك وأكّد، وبعدين ادخل. الأدمن هيديك الصلاحيات");
+};
+$("resetBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  const email = $("email").value.trim();
+  if (!email) { $("loginErr").textContent = "اكتب إيميلك الأول"; return; }
+  if (!ensureSb()) return;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) { $("loginErr").textContent = arErr(error); return; }
+  toast("بعتنالك لينك تغيير الباسورد على الإيميل");
+};
 $("demoBtn").onclick = () => startDemo("نسخة تجريبية");
 $("logoutBtn").onclick = async () => { if (!demo) await sb.auth.signOut(); demo = false; $("demoBar").classList.add("hidden"); location.hash = ""; showLogin(); };
 $("bellBtn").onclick = () => { location.hash = "#notifications"; };
@@ -563,6 +585,13 @@ async function viewAdmin() {
   if (params.has("demo")) return startDemo("نسخة تجريبية");
   if (!window.supabase) return startDemo("مكتبة الاتصال ما اتحمّلتش (النت؟)");
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  sb.auth.onAuthStateChange(async ev => {
+    if (ev !== "PASSWORD_RECOVERY") return;
+    const p = window.prompt("اكتب الباسورد الجديد (8 حروف أو أكتر)");
+    if (!p || p.length < 8) return toast("الباسورد لازم 8 حروف أو أكتر — اطلب اللينك تاني");
+    const { error } = await sb.auth.updateUser({ password: p });
+    toast(error ? arErr(error) : "اتغيّر الباسورد ✓");
+  });
   const { data } = await sb.auth.getSession();
   if (data?.session) { api = realApi(); return boot(); }
   showLogin();
