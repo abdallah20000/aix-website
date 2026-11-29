@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<title>نظام AIX</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --ink:#000; --paper:#fff; --line:#e3e3e3; --soft:#f5f5f5; --muted:#6f6f6f; --graphite:#2a2a2a;
+  --lime:#8dc63f; --lime-dark:#5e8f1f; --red:#c62828; --red-soft:#fdecea; --amber:#b26a00; --amber-soft:#fff4e0;
+  --blue:#1f5fbf; --font:"IBM Plex Sans Arabic","Archivo","Segoe UI",Tahoma,Arial,sans-serif;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--soft);color:var(--ink);font-size:15px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.hidden{display:none!important}
+.ltr{direction:ltr;unicode-bidi:isolate}
+
+/* demo banner */
+#demoBar{background:var(--amber-soft);color:#6b4000;border-bottom:1px solid #f0d6a8;font-size:13px;padding:7px 14px;text-align:center;font-weight:600}
+
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--ink)}
+.login-box{width:100%;max-width:360px;color:#fff}
+.login-box img{height:46px;display:block;margin-bottom:6px}
+.login-box h1{font-size:20px;margin:18px 0 2px}
+.login-box p{color:#aaa;margin:0 0 22px;font-size:14px}
+.login-box label{display:block;font-size:13px;color:#bbb;margin:14px 0 6px}
+.login-box input{width:100%;padding:12px 14px;border:1px solid #333;background:#111;color:#fff;border-radius:8px}
+.btn-lime{width:100%;margin-top:20px;padding:13px;border:0;border-radius:8px;background:var(--lime);color:#000;font-weight:700}
+.btn-dark{width:100%;margin-top:10px;padding:12px;border:1px solid #444;border-radius:8px;background:transparent;color:#ddd}
+.err{color:#ff8a80;font-size:13px;margin-top:12px;min-height:18px}
+
+/* shell */
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:20}
+header img{height:26px;display:block}
+header .who{font-size:13px;color:#bbb;display:flex;gap:8px;align-items:center}
+.ghost{background:transparent;border:1px solid #444;color:#fff;border-radius:8px;padding:5px 10px;font-size:13px}
+.bell{position:relative;background:none;border:0;color:#fff;font-size:20px;padding:2px 6px}
+.bell b{position:absolute;top:-3px;left:-4px;background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:0 5px;line-height:17px;min-width:17px;text-align:center}
+main{max-width:760px;margin:0 auto;padding:16px 14px calc(96px + var(--safe-b))}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + var(--safe-b));z-index:20}
+nav.bottom a{flex:1;text-align:center;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;padding:4px 0}
+nav.bottom a span{display:block;font-size:19px;line-height:1.2}
+nav.bottom a[aria-current="page"]{color:var(--ink)}
+nav.bottom a[aria-current="page"] span{color:var(--lime-dark)}
+
+/* hello */
+.hello h2{margin:0;font-size:22px}
+.hello p{margin:2px 0 12px;color:var(--muted);font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 13px;font-size:13px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.counter{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center}
+.counter b{display:block;font-size:20px;font-family:"Archivo",var(--font)}
+.counter small{color:var(--muted);font-size:12px}
+.counter.red b{color:var(--red)} .counter.amber b{color:var(--amber)}
+
+/* sections & task cards */
+.sec{margin:18px 0 8px;font-size:13px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between}
+.sec.red{color:var(--red)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.task.overdue{border-color:#f3b3ad;border-inline-start:4px solid var(--red)}
+.task.blocked{border-inline-start:4px solid var(--amber)}
+.task.review{border-inline-start:4px solid var(--blue)}
+.task.closed{opacity:.6}
+.task .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.task h3{margin:0;font-size:16px;font-weight:600;line-height:1.4;cursor:pointer}
+.task .meta{font-size:12.5px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.task .meta .late{color:var(--red);font-weight:700}
+.task .why{font-size:13px;color:var(--amber);margin-top:4px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--muted);white-space:nowrap}
+.tag.co{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tag.urgent{background:var(--red);color:#fff;border-color:var(--red)}
+.tag.high{border-color:var(--red);color:var(--red)}
+.tag.imp{border-color:var(--blue);color:var(--blue)}
+.status-row{display:flex;gap:6px;margin-top:10px}
+.st{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 0;font-size:13px;font-weight:600}
+.st[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.st.done[aria-pressed="true"]{background:var(--lime);color:#000;border-color:var(--lime)}
+.st.blk[aria-pressed="true"]{background:var(--amber);color:#fff;border-color:var(--amber)}
+.pill{font-size:12px;border-radius:999px;padding:2px 10px;font-weight:600;white-space:nowrap}
+.pill.new{background:var(--soft)} .pill.doing{background:#e8f3da;color:var(--lime-dark)}
+.pill.blocked{background:var(--amber-soft);color:var(--amber)} .pill.review{background:#e6eefb;color:var(--blue)}
+.pill.done{background:var(--lime);color:#000} .pill.cancelled{background:#eee;color:#777}
+.empty{color:var(--muted);text-align:center;padding:26px 10px;font-size:14px}
+
+.fab{position:fixed;left:18px;bottom:calc(76px + var(--safe-b));width:58px;height:58px;border-radius:50%;border:0;background:var(--lime);color:#000;font-size:30px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:21}
+
+/* forms */
+.form label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-weight:600}
+.form input[type=text],.form input[type=email],.form input[type=datetime-local],.form select,.form textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.form textarea{min-height:70px;resize:vertical}
+.form .row{display:flex;gap:6px;flex-wrap:wrap}
+.check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--ink)}
+.actions{display:flex;gap:8px;margin-top:18px}
+.btn{border:0;border-radius:8px;padding:12px 16px;font-weight:700;background:var(--ink);color:#fff;flex:1}
+.btn.lime{background:var(--lime);color:#000}
+.btn.line{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red);color:#fff}
+.btn.sm{flex:0 0 auto;padding:7px 12px;font-size:13px}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+/* sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + var(--safe-b));max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 4px;font-size:18px}
+
+/* detail */
+.detail h2{margin:0 0 6px;font-size:20px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;margin:10px 0}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.proof img{max-width:100%;border-radius:10px;border:1px solid var(--line);margin-top:6px}
+.comments{list-style:none;margin:0;padding:0}
+.comments li{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.comments li small{color:var(--muted);display:block;font-size:12px}
+.comments li.sys{color:var(--muted);font-size:13px}
+.cbox{display:flex;gap:6px;margin-top:8px}
+.cbox input{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px}
+
+/* board */
+.person{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.person summary{list-style:none;padding:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:600}
+.person summary::-webkit-details-marker{display:none}
+.person .nums{display:flex;gap:6px;font-size:12px}
+.person .nums span{border-radius:6px;padding:1px 7px;background:var(--soft)}
+.person .nums .r{background:var(--red-soft);color:var(--red)} .person .nums .a{background:var(--amber-soft);color:var(--amber)}
+.person .list{padding:0 10px 4px}
+.bline{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:9px 2px;font-size:14px;cursor:pointer}
+.bline .l{min-width:0} .bline .l div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bline small{color:var(--muted);font-size:12px}
+.bline .late{color:var(--red);font-weight:700}
+
+/* admin */
+table.perm{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+table.perm tbody{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+table.perm tr{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+table.perm tr th{flex:0 0 64px;border:0}
+table.perm tr td{flex:1;border:0}
+table.perm th,table.perm td{padding:6px 4px;text-align:right}
+table.perm select{padding:4px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px;width:100%}
+.adm-person{margin-bottom:10px}
+.adm-person .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.adm-person .head b{font-size:15px}
+.adm-person .head small{color:var(--muted);display:block;font-size:12px}
+.switch{display:flex;align-items:center;gap:6px;font-size:13px}
+.tbl-wrap{overflow-x:auto;margin-top:8px}
+.act{font-size:13px;border-top:1px solid var(--line);padding:7px 0}
+.act small{color:var(--muted)}
+
+/* notifications */
+.noti{border-top:1px solid var(--line);padding:10px 2px}
+.noti.unread{background:#f7fbf1}
+.noti b{font-size:14px;display:block}
+.noti p{margin:2px 0;font-size:14px}
+.noti small{color:var(--muted);font-size:12px}
+
+#toast{position:fixed;bottom:calc(150px + var(--safe-b));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;max-width:90vw;text-align:center}
+@media (min-width:700px){ .fab{left:calc(50% - 360px)} }
+</style>
+</head>
+<body>
+<div id="demoBar" class="hidden">نسخة تجريبية — بيانات وهمية، ومفيش حاجة بتتحفظ على السيرفر</div>
+
+<section id="login" class="hidden">
+  <form class="login-box" id="loginForm" autocomplete="on">
+    <img src="../logo.png" alt="AIX">
+    <h1>نظام الشركة</h1>
+    <p>ادخل بإيميلك وباسورد فريق AIX</p>
+    <label for="email">الإيميل</label>
+    <input id="email" type="email" required autocomplete="username" class="ltr">
+    <label for="password">الباسورد</label>
+    <input id="password" type="password" required autocomplete="current-password" class="ltr">
+    <button class="btn-lime" type="submit" id="loginBtn">دخول</button>
+    <button class="btn-dark" type="button" id="signupBtn">إنشاء حساب جديد</button>
+    <button class="ghost" type="button" id="resetBtn">نسيت الباسورد</button>
+    <button class="btn-dark" type="button" id="demoBtn">جرّب النسخة التجريبية (بيانات وهمية)</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <a href="#today" aria-label="شغلي النهارده"><img src="../logo.png" alt="AIX"></a>
+    <div class="who">
+      <button class="bell" id="bellBtn" aria-label="الإشعارات">🔔<b id="bellCount" class="hidden">0</b></button>
+      <span id="whoName"></span>
+      <button class="ghost" id="logoutBtn">خروج</button>
+    </div>
+  </header>
+  <main id="view"></main>
+  <button class="fab hidden" id="fab" aria-label="مهمة جديدة">+</button>
+  <nav class="bottom" id="nav">
+    <a href="#today" data-r="today"><span>☑</span>شغلي</a>
+    <a href="#board" data-r="board" class="hidden"><span>▦</span>لوحة المدير</a>
+    <a href="#notifications" data-r="notifications"><span>🔔</span>الإشعارات</a>
+    <a href="#admin" data-r="admin" class="hidden"><span>⚙</span>الأدمن</a>
+  </nav>
+</div>
+<div id="sheet"></div>
+<div id="toast" class="hidden" role="status"></div>
+<script src="app.js?v=2"></script>
+</body>
+</html>
