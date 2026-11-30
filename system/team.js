@@ -23,14 +23,32 @@ viewDash = function () {
   dashRun = (async () => { try { do { dashAgain = false; await drawDash(); } while (dashAgain); } finally { dashRun = null; } })();
   return dashRun;
 };
+// ---------------------------------------------------------------- speed: the last home screen stays on screen (from the
+// previous visit, or from this phone's cache at start-up) while the fresh one is built hidden, then they swap
+let stageOld = null;
+function startStage() {
+  const shown = $("view"); if (!here("dash") || !shown || !shown.children.length || stageOld) return;   // only the home screen is kept like this
+  shown.id = "viewOld"; shown.classList.add("stale"); shown.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  const fresh = document.createElement("main"); fresh.id = "view"; fresh.hidden = true; shown.after(fresh); stageOld = shown;
+}
+function endStage() { if (!stageOld) return; stageOld.remove(); stageOld = null; const v = $("view"); if (v) v.hidden = false; }
+const homeKey = k => "aix." + k + "." + (me?.email || "");
+function saveHome() {
+  try { if (!here("dash") || stageOld || (typeof dashWho !== "undefined" && dashWho)) return;
+    const v = $("view"); if (!v || v.hidden || !v.querySelector(".hello") || v.innerText.includes("بيحمّل…")) return;
+    const html = v.innerHTML; if (html.length < 400000) localStorage.setItem(homeKey("home"), JSON.stringify({ at: Date.now(), name: me.name, html })); } catch { /* storage full / private mode */ }
+}
 async function drawDash() {
+  if (!here("dash")) return;   // a queued reload after the user already moved to another screen
+  startStage();
+  try { if (localStorage.getItem(homeKey("fin"))) window.pendingBal = rpc("sys_balances_get").catch(() => null); } catch { /* no storage */ }
   const pTasks = rpc("sys_tasks_overview").catch(() => null);
   const pAct = me?.is_admin ? rpc("sys_team_activity", { p_range: actRange }).catch(() => null) : Promise.resolve(null);
   const sco = coOf("inventory");
-  const pStock = sco ? Promise.all([rpc("sys_stock_overview", { p_company: sco }), rpc("sys_items_list", { p_company: sco, p_warehouse: null })]).catch(() => null) : Promise.resolve(null);
-  await viewDashBeforeTeam();
+  const pStock = sco ? rpc("sys_stock_overview", { p_company: sco }).then(s => [s, sco]).catch(() => null) : Promise.resolve(null);
+  try { await viewDashBeforeTeam(); } finally { if (!here("dash")) endStage(); }
   const [o, a, st] = await Promise.all([pTasks, pAct, pStock]);
-  if (!here("dash") || !$("view").querySelector(".hello")) return;
+  if (!here("dash") || !$("view").querySelector(".hello")) { endStage(); return; }
   $("teamTop")?.remove();
   const box = document.createElement("div"); box.id = "teamTop";
   box.innerHTML = tasksBlock(o) + (a ? activityBlock(a) : "") + (st ? stockBlock(st[0]) : "");
@@ -38,6 +56,7 @@ async function drawDash() {
   const anchor = [...$("view").children].filter(el => el.matches(".hello, .dfilter, .warn")).pop();
   anchor.after(box);
   wireTeamTop(o);
+  endStage(); setTimeout(saveHome, 1500);
   if (st) {
     wireStock(st[1]);
     // the new card replaces the small stock summary of the dashboard underneath (no double «المخزن»)
@@ -58,7 +77,9 @@ const cnt = (n, l, c, k) => `<button type="button" class="tc ${Number(n) ? c || 
 
 function tasksBlock(o) {
   const canGive = taskCompanies().length > 0;
-  let h = canGive ? `<button class="btn lime give" id="giveTask">＋ مهمة لشخص</button>` : "";
+  let h = typeof openCapture === "function" ? `<div class="capbar"><button type="button" class="cap" data-cap="voice"><span>🎤</span><b>سجّل بالصوت</b></button>
+    <button type="button" class="cap" data-cap="photo"><span>📷</span><b>صورة</b></button></div>` : "";
+  h += canGive ? `<button class="btn lime give" id="giveTask">＋ مهمة لشخص</button>` : "";
   if (!o) return h;
   if (o.to_approve.length) h += `<section class="dsec appr"><h3>⏳ مستنية موافقتك <span class="badge">${o.to_approve.length}</span></h3>
     ${o.to_approve.map(t => `<div class="arow"><div class="tt" data-task="${esc(t.id)}">${esc(t.title)}<small>${esc(t.assignee_name)} خلّصها ${t.done_at ? esc(whenShort(t.done_at)) : ""}${o.is_admin ? " · بعتها " + esc(t.assigned_by_name) : ""}</small></div>
@@ -92,6 +113,7 @@ function activityBlock(a) {
 function wireTeamTop(o) {
   const top = $("teamTop"); if (!top) return;
   if ($("giveTask")) $("giveTask").onclick = () => openTaskForm(undefined, true);
+  top.querySelectorAll("[data-cap]").forEach(b => b.onclick = () => openCapture(b.dataset.cap));
   top.querySelectorAll("[data-task]").forEach(r => r.onclick = () => { location.hash = "#task/" + r.dataset.task; });
   top.querySelectorAll("[data-more]").forEach(b => b.onclick = () => { $(b.dataset.more).querySelector(".more-rows").classList.remove("hidden"); b.remove(); });
   top.querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => { b.disabled = true;
@@ -120,12 +142,16 @@ function stockBlock(s) {
         <small>${esc(whenShort(m.at))} · ${esc(m.by_name || "")}${mvRef(m.ref) ? " · " + esc(mvRef(m.ref)) : ""}${m.note ? " · " + esc(m.note) : ""}</small></span></button>`; }).join("")}</div>`
       : `<p class="hint" style="margin:4px 0 0">مفيش حركات لسه غير الرصيد الافتتاحي</p>`}</section>`;
 }
-function wireStock(items) {
+function wireStock(co) {
   const card = $("stockCard"); if (!card) return;
+  let items = null, asked = null;   // the full list is only fetched when someone searches
+  const need = () => asked || (asked = rpc("sys_items_list", { p_company: co, p_warehouse: null }).then(r => { items = r; return r; }).catch(() => { asked = null; return []; }));
+  $("stQ").addEventListener("focus", need);
   card.addEventListener("click", e => { if (e.target.closest("input, #stQr, [data-it]")) return; stockQ = ""; location.hash = "#stock"; });
   card.querySelectorAll("[data-it]").forEach(b => b.onclick = () => openItem(b.dataset.it));
-  $("stQ").oninput = () => { const q = $("stQ").value.trim().toLowerCase();
+  $("stQ").oninput = async () => { const q = $("stQ").value.trim().toLowerCase();
     if (!q) { $("stQr").innerHTML = ""; return; }
+    if (!items) { $("stQr").innerHTML = `<p class="hint">بيحمّل…</p>`; await need(); if (q !== $("stQ").value.trim().toLowerCase()) return; }
     const hits = items.filter(i => [i.name, i.code, i.category].some(x => String(x || "").toLowerCase().includes(q))).slice(0, 8);
     $("stQr").innerHTML = hits.map(i => `<button type="button" data-it="${esc(i.id)}"><span dir="auto">${esc(i.name)}<small>${esc(i.category || "")}</small></span>
       <b class="${Number(i.total_qty) ? "" : "zero"}">${money(i.total_qty)} ${esc(i.unit || "")}</b></button>`).join("") || `<p class="hint">مفيش صنف بالاسم ده</p>`;
@@ -136,6 +162,7 @@ function wireStock(items) {
 const routeBeforeTeam = route;
 route = function () {
   const [r, arg] = (location.hash.slice(1) || "dash").split("/");
+  if (r !== "dash") endStage();
   if (r !== "activity") return routeBeforeTeam();
   document.querySelectorAll("nav.bottom a").forEach(a => a.setAttribute("aria-current", a.dataset.r === "dash" ? "page" : "false"));
   closeSheet(); window.scrollTo(0, 0); $("fab").classList.add("hidden");

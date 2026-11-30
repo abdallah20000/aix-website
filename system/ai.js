@@ -235,7 +235,7 @@ const loadMoneyBeforeAi = loadMoney;
 loadMoney = async function () {
   await loadMoneyBeforeAi();
   const card = $("moneyCard")?.querySelector(".money"); if (!card) return;
-  let m; try { m = await rpc("sys_balances_get"); } catch { return; }
+  const m = window.lastBal; if (!m) return;
   const acts = card.querySelector(".actions");
   acts?.insertAdjacentHTML("afterbegin", `<button class="btn lime sm" id="mMove">＋/− حركة</button><button class="btn sm" id="mMic" aria-label="سجّل بالصوت">🎤</button>`);
   if (m.moves?.length) acts?.insertAdjacentHTML("beforebegin", `<div class="mmoves"><div class="hint" style="margin:8px 0 2px">آخر الحركات</div>${m.moves.slice(0, 5).map(x =>
@@ -243,14 +243,14 @@ loadMoney = async function () {
       <b class="${Number(x.amount) > 0 ? "in" : "out"}">${Number(x.amount) > 0 ? "+" : "−"}${money(Math.abs(x.amount))}</b></div>`).join("")}</div>`);
   $("mMove").onclick = () => { sheet(`<h2>حركة على حساب</h2><div id="mvBox"></div><div class="actions"><button class="btn line" id="mvX">إلغاء</button></div>`);
     $("mvX").onclick = closeSheet; moneyForm($("mvBox"), m.accounts, { dir: -1 }, "manual", null); };
-  $("mMic").onclick = () => openVoice("money");
+  $("mMic").onclick = () => typeof openCapture === "function" ? openCapture("voice", "money") : openVoice("money");
+  if (typeof saveHome === "function") setTimeout(saveHome, 300);
 };
 
 // ---------------------------------------------------------------- «+»
 const plusBeforeAi = plusItems;
 plusItems = function () {
   const items = plusBeforeAi();
-  if (modCos("purchasing", 2).length) items.push(["📷", "شراء من صورة", pickInvoice]);
-  if (modCos("purchasing", 2).length || salesLevel() >= 2 || taskCompanies().length || me?.is_admin) items.push(["🎤", "سجّل بالصوت", () => openVoice(null)]);
+  if (me?.companies?.length || me?.is_admin) items.push(["📷", "صورة", () => openCapture("photo")], ["🎤", "سجّل بالصوت", () => openCapture("voice")]);
   return items;
 };

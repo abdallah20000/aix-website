@@ -259,7 +259,18 @@ $("resetBtn").onclick = async () => {
   if (error) { $("loginErr").textContent = arErr(error); return; }
   toast("بعتنالك لينك تغيير الباسورد على الإيميل");
 };
-$("logoutBtn").onclick = async () => { if (!demo) await sb.auth.signOut(); demo = false; $("demoBar").classList.add("hidden"); location.hash = ""; showLogin(); };
+// the last home screen of this account, painted before anything comes back from the server (it is refreshed right after)
+function paintHome(email) {
+  try {
+    if (!email || !["", "#dash"].includes(location.hash)) return;
+    const c = JSON.parse(localStorage.getItem("aix.home." + email.toLowerCase()) || "null");
+    if (!c || !c.html || Date.now() - c.at > 7 * 864e5) return;
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("whoName").textContent = c.name || "";
+    $("view").innerHTML = c.html;
+  } catch { /* no storage: normal load */ }
+}
+const forgetHome = () => { try { Object.keys(localStorage).filter(k => /^aix\.(home|fin)\./.test(k)).forEach(k => localStorage.removeItem(k)); } catch {} };
+$("logoutBtn").onclick = async () => { forgetHome(); if (!demo) await sb.auth.signOut(); demo = false; $("demoBar").classList.add("hidden"); location.hash = ""; showLogin(); };
 $("bellBtn").onclick = () => { location.hash = "#notifications"; };
 $("fab").onclick = () => openTaskForm();
 
@@ -594,6 +605,6 @@ async function viewAdmin() {
     toast(error ? arErr(error) : "اتغيّر الباسورد ✓");
   });
   const { data } = await sb.auth.getSession();
-  if (data?.session) { api = realApi(); return boot(); }
+  if (data?.session) { paintHome(data.session.user?.email); api = realApi(); return boot(); }
   showLogin();
 })();
