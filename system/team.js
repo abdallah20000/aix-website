@@ -15,14 +15,20 @@ let actRange = "today";
 
 // ---------------------------------------------------------------- the dashboard: tasks + team activity on top
 const viewDashBeforeTeam = viewDash;
-let dashGen = 0;
-viewDash = async function () {
-  const gen = ++dashGen;   // two loads close together (start-up, refresh): only the last one draws
+// loads never overlap: a second call while one is drawing waits and draws once more at the end
+// (two overlapping loads let the older one wipe the cards the newer one had added)
+let dashRun = null, dashAgain = false;
+viewDash = function () {
+  if (dashRun) { dashAgain = true; return dashRun; }
+  dashRun = (async () => { try { do { dashAgain = false; await drawDash(); } while (dashAgain); } finally { dashRun = null; } })();
+  return dashRun;
+};
+async function drawDash() {
   const pTasks = rpc("sys_tasks_overview").catch(() => null);
   const pAct = me?.is_admin ? rpc("sys_team_activity", { p_range: actRange }).catch(() => null) : Promise.resolve(null);
   await viewDashBeforeTeam();
   const [o, a] = await Promise.all([pTasks, pAct]);
-  if (gen !== dashGen || !here("dash") || !$("view").querySelector(".hello")) return;
+  if (!here("dash") || !$("view").querySelector(".hello")) return;
   $("teamTop")?.remove();
   const box = document.createElement("div"); box.id = "teamTop";
   box.innerHTML = tasksBlock(o) + (a ? activityBlock(a) : "");
@@ -30,7 +36,7 @@ viewDash = async function () {
   const anchor = [...$("view").children].filter(el => el.matches(".hello, .dfilter, .warn")).pop();
   anchor.after(box);
   wireTeamTop(o);
-};
+}
 
 function taskRow(t, team) {
   return `<div class="trow ${t.overdue ? "late" : ""}" data-task="${esc(t.id)}"><span class="tt">${esc(t.title)}
