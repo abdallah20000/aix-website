@@ -57,31 +57,19 @@ async function capRead(files) {
 
 // ---------------------------------------------------------------- the round trip (same polling as ai.js)
 async function capRun(mode, target, files, label) {
-  aiCancel = false;
-  sheet(`<div class="aiwait"><div class="spin"></div><b>${esc(label)}</b><p class="hint">Gemini بيقرا… ده بياخد ثواني</p><button class="btn line" id="aiStop">إلغاء</button></div>`);
-  $("aiStop").onclick = () => { aiCancel = true; closeSheet(); };
-  const s = await rpc("sys_ai_capture", { p_mode: mode, p_target: target, p_files: files.map(f => ({ mime: f.mime, data: f.data })) });
-  const t0 = Date.now();
-  for (;;) {
-    await sleep(1500);
-    if (aiCancel) throw new Error("cancelled");
-    const r = await rpc("sys_ai_result", { p_job: s.job });
-    if (r.status === "done") return { job: s.job, x: r.result || {}, left: s.left_today };
-    if (r.status === "error") throw new Error(r.error || "error");
-    if (Date.now() - t0 > 150000) throw new Error("timeout");
-  }
+  const r = await aiWait(label, () => rpc("sys_ai_capture", { p_mode: mode, p_target: target, p_files: files.map(f => ({ mime: f.mime, data: f.data })) }));
+  return { job: r.job, x: r.result, left: r.left };
 }
 async function capPhotos(target, files) {
   try { const r = await capRun("photo", target, files, `${CAP_T[target][0]} بيقرا ${files.length > 1 ? files.length + " ملفات" : "الصورة"}`);
     capShow({ mode: "photo", target, files, ...r }); }
-  catch (e) { if (e.message !== "cancelled") { closeSheet(); toast(aiErr(e)); } }
+  catch (e) { aiFail(e); }
 }
 
 // ---------------------------------------------------------------- the recorder (any target, or «افهم من كلامي»)
 async function capRecord(target) {
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast("الموبايل ده مش بيدعم التسجيل من المتصفح");
-  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast("لازم توافق على المايك من المتصفح"); }
-  const rec = new MediaRecorder(stream), chunks = []; let t0 = 0, tick, done = false;
+  const mic = await micOpen(); if (!mic) return;
+  const { stream, rec } = mic, chunks = []; let t0 = 0, tick, done = false;
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopAll = () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); };
   sheet(`<div class="aiwait"><b>${target === "auto" ? "🤖 قول اللي عايزه" : CAP_T[target][0] + " " + CAP_T[target][1]}</b>
@@ -101,11 +89,9 @@ async function capRecord(target) {
     stopAll(); if (done) return; done = true;
     const raw = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
     if (raw.size < 1000) { closeSheet(); return toast("التسجيل قصير قوي"); }
-    let blob = raw, mime = "audio/wav";
-    try { blob = await toWav16k(raw); } catch { mime = (raw.type.split(";")[0] || "audio/webm").replace("audio/mp4", "audio/m4a").replace("audio/x-m4a", "audio/m4a"); }
-    try { const files = [{ mime, data: await b64Of(blob) }]; const r = await capRun("voice", target, files, "🎤 بيسمع ويفهم");
-      capShow({ mode: "voice", target, files, ...r }); }
-    catch (e) { if (e.message !== "cancelled") { closeSheet(); toast(aiErr(e)); } }
+    const files = [await micPayload(raw)];
+    try { const r = await capRun("voice", target, files, "🎤 بيسمع ويفهم"); capShow({ mode: "voice", target, files, ...r }); }
+    catch (e) { aiFail(e); }
   };
 }
 
@@ -137,7 +123,7 @@ function capShow(c) {
 }
 async function capAgain(c, k) {
   try { const r = await capRun(c.mode, k, c.files, `${CAP_T[k][0]} بيقرا تاني`); capShow({ ...c, target: k, ...r }); }
-  catch (e) { if (e.message !== "cancelled") { closeSheet(); toast(aiErr(e)); } }
+  catch (e) { aiFail(e); }
 }
 const firstImg = c => c.files.find(f => f.url)?.url || null;
 
