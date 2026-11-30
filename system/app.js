@@ -374,13 +374,13 @@ async function viewToday() {
 }
 
 // ---------------------------------------------------------------- add / edit task (target: under a minute)
-async function openTaskForm(t) {
+async function openTaskForm(t, forOther) {
   const comps = taskCompanies(); if (!comps.length) return toast("مالكش صلاحية المهام");
   let co = t?.company || company || comps[0].id;
   const dues = [["النهارده 6م", () => cairoAt(0, 18)], ["بكرة 12ظ", () => cairoAt(1, 12)], ["بعد بكرة", () => cairoAt(2, 12)],
                 ["بعد أسبوع", () => cairoAt(7, 12)], ["من غير ميعاد", () => null]];
   let due = t ? t.due_at : cairoAt(0, 18).toISOString(), priority = t?.priority || "normal";
-  sheet(`<h2>${t ? "تعديل مهمة" : "مهمة جديدة"}</h2>
+  sheet(`<h2>${t ? "تعديل مهمة" : forOther ? "مهمة لشخص" : "مهمة جديدة"}</h2>
     <form class="form" id="tf">
       <label for="tTitle">المطلوب إيه؟</label>
       <input type="text" id="tTitle" required maxlength="200" value="${esc(t?.title || "")}" placeholder="مثلاً: تركيب 6 سويتشات شقة المعادي">
@@ -391,7 +391,8 @@ async function openTaskForm(t) {
       <input type="datetime-local" id="tDue" value="${esc(toLocalInput(due))}" style="margin-top:8px">
       <label>الأولوية</label>
       <div class="row" id="tPr">${["normal", "high", "urgent", "low"].map(p => `<button type="button" class="chip" data-p="${p}" aria-pressed="${p === priority}">${PRIORITY[p]}</button>`).join("")}</div>
-      <label class="check"><input type="checkbox" id="tImp" ${t?.important ? "checked" : ""}> مهمة مهمة — ما تتقفلش غير بموافقتي</label>
+      <label class="check appr-opt"><input type="checkbox" id="tImp" ${t?.important ? "checked" : ""}>
+        <span><b>محتاجة موافقتي لما تخلص</b><small>لما يدوس «خلصت» بتجيلك إنت الأول توافق أو ترفض</small></span></label>
       <label for="tDet">تفاصيل (اختياري)</label><textarea id="tDet" maxlength="4000">${esc(t?.details || "")}</textarea>
       <div class="actions"><button class="btn lime" type="submit" id="tSave">${t ? "حفظ" : "إضافة"}</button><button class="btn line" type="button" id="tCancel">إلغاء</button></div>
     </form>`);
@@ -399,9 +400,10 @@ async function openTaskForm(t) {
     const sel = $("tWho"); sel.innerHTML = `<option>بيحمّل…</option>`;
     let ppl = []; try { ppl = await api.people(co); } catch (e) { toast(arErr(e)); }
     if (!ppl.some(p => p.email === me.email)) ppl.unshift({ email: me.email, name: me.name });
-    const canOthers = canTasks(co, "edit");
-    sel.innerHTML = ppl.filter(p => canOthers || p.email === me.email)
-      .map(p => `<option value="${esc(p.email)}" ${(t ? t.assignee : me.email) === p.email ? "selected" : ""}>${esc(p.email === me.email ? "أنا (" + (me.name || "") + ")" : p.name)}</option>`).join("");
+    const canOthers = canTasks(co, "edit"), pick = forOther && !t && canOthers;
+    sel.innerHTML = (pick ? `<option value="" selected>— اختار الشخص —</option>` : "") + ppl.filter(p => canOthers || p.email === me.email)
+      .map(p => `<option value="${esc(p.email)}" ${!pick && (t ? t.assignee : me.email) === p.email ? "selected" : ""}>${esc(p.email === me.email ? "أنا (" + (me.name || "") + ")" : p.name)}</option>`).join("");
+    sel.required = pick;
   };
   fillPeople();
   if ($("tCo")) $("tCo").onchange = e => { co = e.target.value; fillPeople(); };
