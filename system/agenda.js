@@ -1,4 +1,4 @@
-// نظام AIX — «جدولي»: أول كارت في الرئيسية (تحت زراري الصوت والصورة) + صفحة #agenda كاملة.
+// نظام AIX — «المطلوب مننا»: ليستة المواعيد (تحت سكاجول «جدولي» في الرئيسية) + صفحة #agenda (الكالندر + الليستة كاملة).
 // خط زمني: المتأخر فوق بالأحمر، وبعده النهارده / بكرة / الأسبوع. كل بند: الوقت + النوع + العميل/المكان + زرار سريع.
 // Data: sys_my_agenda(p_who) + sys_agenda_set (migration 127). The home card is part of the cached home screen (team.js).
 "use strict";
@@ -31,8 +31,11 @@ function agRow(x, ag, showDay) {
   if (x.act === "crm_form" && typeof openCallForm === "function") acts.push(`<button type="button" class="st done" data-agform="${esc(x.id)}">✓ خلصت</button>`);
   if (x.phone) acts.push(`<a class="st" href="tel:${esc(String(x.phone).replace(/[^\d+]/g, ""))}">📞 اتصل</a>`);
   if (AG_DATEABLE.includes(x.k)) acts.push(`<button type="button" class="st" data-agdate="${esc(x.k)}|${esc(x.id)}">📅 ${x.on ? "غيّر الميعاد" : "حدّد ميعاد"}</button>`);
+  if (x.asg && ag.can_assign) acts.push(`<button type="button" class="st" data-agasg="${esc(x.k)}|${esc(x.id)}">↪ حوّل لـ</button>`);
   acts.push(`<button type="button" class="st" data-agopen="${esc(x.open)}">افتح ←</button>`);
-  return `<div class="agrow ${x.late ? "late" : ""}" data-k="${esc(x.k)}">
+  const pick = typeof schSelMode !== "undefined" && schSelMode && x.asg
+    ? `<label class="agpick"><input type="checkbox" data-agsel="${esc(x.k)}|${esc(x.id)}" ${schSel.has(x.k + "|" + x.id) ? "checked" : ""} aria-label="اختار"></label>` : "";
+  return `<div class="agrow ${x.late ? "late" : ""}" data-k="${esc(x.k)}">${pick}
     <div class="agt"><b>${x.on ? esc(agTime(x)) : "—"}</b>${showDay && x.on ? `<small>${esc(agDay(x, ag))}</small>` : ""}</div>
     <div class="agm"><span class="agk">${ic} ${esc(kl)}${x.late ? ` · <b class="late">متأخر</b>` : ""}${x.urgent ? ` · <b class="late">عاجلة</b>` : ""}</span>
       <b class="agti">${esc(x.title)}${x.amount ? ` <small>(${money(x.amount)} ج)</small>` : ""}</b>${who ? `<small>${esc(who)}</small>` : ""}
@@ -46,11 +49,11 @@ function agendaBlock(ag, p = {}) {
   const b = agBuckets(ag), lim = p.full ? 1e9 : 6, cut = (rows, showDay) => rows.slice(0, lim).map(x => agRow(x, ag, showDay)).join("")
     + (rows.length > lim ? `<button type="button" class="link" data-agall>و${rows.length - lim} كمان — كل الجدول ←</button>` : "");
   const rows = b[agTab];
-  const filt = p.full && ag.is_admin && ag.people ? `<div class="dfilter"><label>جدول مين؟</label><select id="agWho"><option value="">الكل</option>
+  const filt = p.full && !p.nofilter && ag.is_admin && ag.people ? `<div class="dfilter"><label>جدول مين؟</label><select id="agWho"><option value="">الكل</option>
       ${ag.people.map(x => `<option value="${esc(x.email)}" ${x.email === agWho ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>` : "";
   return `<section class="dsec agenda" id="agenda">
-    <h3>🗓️ جدولي${ag.who_name ? ` — ${esc(ag.who_name)}` : ag.is_admin && ag.who == null ? " — الكل" : ""}
-      ${p.full ? "" : `<button type="button" class="link" data-agall>كل الجدول ←</button>`}</h3>${filt}
+    <h3>📋 المطلوب مننا${ag.who_name ? ` — ${esc(ag.who_name)}` : ag.is_admin && ag.who == null ? " — الكل" : ""}
+      ${p.full ? "" : `<button type="button" class="link" data-agall>الليستة كلها ←</button>`}</h3>${filt}
     ${b.late.length ? `<div class="aglate"><h4>⚠ متأخر (${b.late.length})</h4>${cut(b.late, true)}</div>` : ""}
     <div class="chips agtabs">${AG_TABS.map(([k, l]) => `<button type="button" class="chip" data-agtab="${k}" aria-pressed="${k === agTab}">${l} <b>${b[k].length}</b></button>`).join("")}</div>
     <div class="aglist">${rows.length ? cut(rows, agTab === "week") : `<p class="hint">${agTab === "today" ? "مفيش حاجة النهارده ✓" : agTab === "tomorrow" ? "مفيش حاجة بكرة" : "مفيش حاجة الأسبوع ده"}</p>`}</div>
@@ -74,6 +77,9 @@ function wireAgenda(root, reload) {
   root.querySelectorAll("[data-agform]").forEach(b => b.onclick = () => {
     const x = (agLast?.items || []).find(i => String(i.id) === b.dataset.agform); if (!x) return;
     openCallForm({ task: { id: x.id, type: x.type, title: x.title }, lead: { id: x.lead, name: (x.who || "").split(" · ")[0], phone: x.phone }, done: reload }); });
+  const agItem = v => [...(agLast?.items || []), ...(agLast?.undated || [])].find(i => i.k + "|" + i.id === v);
+  root.querySelectorAll("[data-agasg]").forEach(b => b.onclick = () => { const x = agItem(b.dataset.agasg); if (x) schPick([x]); });
+  root.querySelectorAll("[data-agsel]").forEach(b => b.onchange = () => { const x = agItem(b.dataset.agsel); if (x) schToggle(x); });
   root.querySelectorAll("[data-agdate]").forEach(b => b.onclick = () => agDateSheet(...b.dataset.agdate.split("|"), reload));
   const w = root.querySelector("#agWho"); if (w) w.onchange = () => { agWho = w.value; reload(); };
 }
@@ -103,11 +109,13 @@ route = function () {
 };
 async function viewAgenda() {
   const v = $("view"); if (!v.querySelector("#agenda")) v.innerHTML = `<div class="empty">بيحمّل…</div>`;
-  let ag; try { ag = await rpc("sys_my_agenda", { p_who: agWho || null }); }
+  let ag, sc; try { [ag, sc] = await Promise.all([rpc("sys_my_agenda", { p_who: agWho || null }), schLoad()]); }
   catch (e) { v.innerHTML = `<div class="empty">${esc(typeof arErr === "function" ? arErr(e) : e.message)}</div>`; return; }
   if (!here("agenda")) return;
-  v.innerHTML = `<div class="hello"><h2>🗓️ جدولي</h2><p>المتأخر فوق، وبعده النهارده وبكرة والأسبوع</p></div>` + agendaBlock(ag, { full: true });
-  wireAgenda(v, viewAgenda);
+  const filt = ag.is_admin && ag.people ? `<div class="dfilter"><label>جدول مين؟</label><select id="agWho"><option value="">الكل</option>
+      ${ag.people.map(x => `<option value="${esc(x.email)}" ${x.email === agWho ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>` : "";
+  v.innerHTML = `<div class="hello"><h2>🗓️ جدولي</h2><p>يوم / أسبوع / شهر، وتحت «المطلوب مننا»</p></div>` + filt + scheduleBlock(sc) + agendaBlock(ag, { full: true, nofilter: true });
+  wireSchedule(v); wireAgenda(v, viewAgenda); schScrollToday();
 }
 const moreBeforeAg = moreItems;
-moreItems = function () { const it = moreBeforeAg(); it.unshift(["🗓️", "جدولي", "agenda", "النهارده / بكرة / الأسبوع"]); return it; };
+moreItems = function () { const it = moreBeforeAg(); it.unshift(["🗓️", "جدولي", "agenda", "يوم / أسبوع / شهر + المطلوب مننا"]); return it; };
