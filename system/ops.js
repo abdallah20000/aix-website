@@ -484,6 +484,8 @@ function renderPurchaseForm() {
   const v = $("view"), h = PO.head, c = poCalc(), cos = modCos("purchasing", 2);
   v.innerHTML = `<div class="detail">
     <div class="tabs2"><a href="${PO.id ? "#purchase/" + esc(PO.id) : "#purchases"}">← ${PO.id ? "رجوع" : "المشتريات"}</a></div>
+    ${PO.ai ? `<div class="warn aidraft">${PO.ai.image ? `<img src="${esc(PO.ai.image)}" alt="الفاتورة">` : ""}<div><b>${PO.ai.from === "voice" ? "🎤 مسودة من الفويس" : "📷 مسودة من صورة الفاتورة"}</b>
+      — راجع المورد والبنود والأسعار. مفيش حاجة اتحفظت لسه.${PO.ai.total != null && Math.abs(PO.ai.total - c.total) > 1 ? `<br>⚠ إجمالي الفاتورة <b>${money(PO.ai.total)} ج</b> والمحسوب هنا <b>${money(c.total)} ج</b> — شيّك.` : ""}</div></div>` : ""}
     <div class="card"><h2 style="margin:0">${PO.id ? "تعديل شراء <span class='ltr'>" + esc(PO.number) + "</span>" : "شراء جديد"}</h2>
       <div class="form">
         ${!PO.id && cos.length > 1 ? `<label for="poCo">الشركة</label><select id="poCo">${cos.map(x => `<option value="${esc(x.id)}" ${x.id === PO.co ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
@@ -497,6 +499,7 @@ function renderPurchaseForm() {
     <div id="poLines">${PO.lines.map((l, n) => `<div class="qitem" data-n="${n}">
       <div class="r1"><input data-k="name" list="poItems" value="${esc(l.name)}" dir="auto" placeholder="اسم الصنف — لو جديد هيتضاف للمخزن" aria-label="الصنف">
         <button class="x" data-del="${n}" aria-label="شيل">×</button></div>
+      ${l.src ? `<small class="aisrc">${PO.ai?.from === "voice" ? "من الفويس" : "من الفاتورة"}: «${esc(l.src)}»${l.isNew ? " — مالقيتش صنف قريب، هيتضاف صنف جديد للمخزن (أو اختار من القايمة)" : ""}</small>` : ""}
       <div class="r2" style="grid-template-columns:1fr 1fr 1fr"><span><label>العدد</label><input data-k="qty" type="number" min="0.01" step="any" inputmode="decimal" class="ltr" value="${esc(l.qty)}"></span>
         <span><label>سعر الشراء</label><input data-k="unit_price" type="number" min="0" step="any" inputmode="decimal" class="ltr" value="${esc(l.unit_price || "")}" placeholder="0"></span>
         <span style="text-align:left"><label>الإجمالي</label><span class="money" data-lt="${n}">${money(poLine(l))}</span></span></div></div>`).join("")}</div>
@@ -536,7 +539,9 @@ function renderPurchaseForm() {
     try {
       const r = await rpc("sys_purchase_save", { p_id: PO.id, p_company: PO.co, p_head: h,
         p_lines: lines.map(l => ({ name: l.name.trim(), qty: Number(l.qty), unit_price: Number(l.unit_price) || 0 })) });
-      const wantRecv = !PO.id && PO.received, co = PO.co; PO = null;
+      const wantRecv = !PO.id && PO.received, co = PO.co, ai = PO.ai; PO = null;
+      if (ai?.image) { try { await rpc("sys_purchase_doc_add", { p_purchase: r.id, p_image: ai.image, p_ai_job: ai.job || null }); }
+        catch { toast("الشراء اتحفظ بس صورة الفاتورة ما اتحفظتش"); } }
       history.replaceState(null, "", "#purchase/" + r.id); toast(`الشراء ${r.number} اتحفظ ✓`);
       await viewPurchase(r.id);
       if (wantRecv) receivePurchase(r.id, co, () => viewPurchase(r.id));

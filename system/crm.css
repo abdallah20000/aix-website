@@ -196,3 +196,18 @@ table.own td.n{font-family:"Archivo",var(--font);text-align:center}
 .tops button{display:flex;justify-content:space-between;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;cursor:pointer;min-width:0}
 .tops span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tops b{font-family:"Archivo",var(--font)}
 .mvs b.in{color:var(--lime-dark)} .mvs b.out{color:var(--red)}
+/* المرحلة 4: الصورة والفويس (ai.js) */
+.aiwait{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 4px;text-align:center}
+.aiwait .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--lime);animation:rbspin .8s linear infinite}
+.mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--lime);font-size:40px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.mic.on{background:var(--red);color:#fff;animation:micp 1.2s ease-in-out infinite}
+@keyframes micp{50%{box-shadow:0 0 0 14px rgba(198,40,40,.15)}}
+.said{margin:8px 0;padding:10px 12px;border-inline-start:4px solid var(--lime);background:var(--soft);border-radius:8px;font-size:15px;white-space:pre-wrap}
+.aidraft{display:flex;gap:10px;align-items:flex-start}
+.aidraft img{width:64px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #f0d6a8;flex:0 0 64px}
+.aisrc{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
+.chip.in[aria-pressed="true"]{background:var(--lime-dark);border-color:var(--lime-dark)} .chip.out[aria-pressed="true"]{background:var(--red);border-color:var(--red)}
+.mmoves .mm{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding:6px 0;font-size:13px}
+.mmoves small{display:block;color:var(--muted);font-size:11.5px}
+.mmoves b{font-family:"Archivo",var(--font);white-space:nowrap} .mmoves b.in{color:var(--lime-dark)} .mmoves b.out{color:var(--red)}
+.dcard.money .actions{flex-wrap:wrap}
