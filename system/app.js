@@ -213,8 +213,7 @@ async function boot() {
   catch (e) {
     const m = (e.message || "") + (e.code || "");
     if (!demo && (/PGRST202|Could not find the function|42883|does not exist/.test(m))) {
-      const { data } = await sb.auth.getUser();
-      return startDemo("الـ SQL لسه ما اتشغّلش في مشروع AIX (114 ← 115 ← 116)", data?.user?.email?.toLowerCase());
+      toast("النظام مش متجهّز على السيرفر — كلّم عبدالله"); return showLogin();
     }
     toast(arErr(e)); return showLogin();
   }
@@ -260,7 +259,6 @@ $("resetBtn").onclick = async () => {
   if (error) { $("loginErr").textContent = arErr(error); return; }
   toast("بعتنالك لينك تغيير الباسورد على الإيميل");
 };
-$("demoBtn").onclick = () => startDemo("نسخة تجريبية");
 $("logoutBtn").onclick = async () => { if (!demo) await sb.auth.signOut(); demo = false; $("demoBar").classList.add("hidden"); location.hash = ""; showLogin(); };
 $("bellBtn").onclick = () => { location.hash = "#notifications"; };
 $("fab").onclick = () => openTaskForm();
@@ -582,8 +580,7 @@ async function viewAdmin() {
 // ---------------------------------------------------------------- start
 (async function start() {
   const params = new URLSearchParams(location.search);
-  if (params.has("demo")) return startDemo("نسخة تجريبية");
-  if (!window.supabase) return startDemo("مكتبة الاتصال ما اتحمّلتش (النت؟)");
+  if (!window.supabase) { showLogin(); $("loginErr").textContent = "مكتبة الاتصال ما اتحمّلتش — اتأكد من النت وجرّب تاني"; return; }
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   sb.auth.onAuthStateChange(async ev => {
     if (ev !== "PASSWORD_RECOVERY") return;
