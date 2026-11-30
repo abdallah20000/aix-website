@@ -163,7 +163,8 @@ async function renderQuotes(v, tabs) {
 // ---------------------------------------------------------------- lead detail
 async function viewLead(id) {
   const v = $("view"); v.innerHTML = `<div class="empty">بيحمّل…</div>`;
-  let d; try { await crmMe(); d = await rpc("sys_crm_lead_get", { p_id: id }); } catch (e) { v.innerHTML = `<div class="empty">${esc(crmErr(e))}</div>`; return; }
+  let d; try { await crmMe(); d = await rpc("sys_crm_lead_get", { p_id: id }); } catch (e) { if (location.hash === "#lead/" + id) v.innerHTML = `<div class="empty">${esc(crmErr(e))}</div>`; return; }
+  if (location.hash !== "#lead/" + id || !document.body.contains(v)) return;   // the user moved on while it was loading
   const l = d.lead, admin = salesLevel() === 9, accepted = d.quotations.filter(q => q.status === "accepted");
   const tl = [...d.follow_ups.map(f => ({ at: f.created_at, body: f.note, by: f.done_by_name || f.done_by })),
               ...d.interactions.map(i => ({ at: i.created_at, by: i.done_by, body: [CH[i.channel] || i.channel, OUT[i.outcome] || i.outcome].filter(Boolean).join(" · ") + (i.note ? " — " + i.note : "") }))]

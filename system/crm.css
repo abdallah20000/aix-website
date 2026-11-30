@@ -247,3 +247,24 @@ table.own td.n{font-family:"Archivo",var(--font);text-align:center}
 .mmoves small{display:block;color:var(--muted);font-size:11.5px}
 .mmoves b{font-family:"Archivo",var(--font);white-space:nowrap} .mmoves b.in{color:var(--lime-dark)} .mmoves b.out{color:var(--red)}
 .dcard.money .actions{flex-wrap:wrap}
+/* 🎤 / 📷 لأي حد + السرعة (capture.js, team.js) */
+.capbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.cap{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:16px 8px;font:inherit;font-size:17px;font-weight:700;background:var(--ink);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.cap span{font-size:26px} .cap[data-cap="photo"]{background:#1f3b63}
+.capgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.capgrid button,.capsrc button{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:14px 6px;font:inherit;cursor:pointer}
+.capgrid button span,.capsrc button span{font-size:26px} .capgrid button b,.capsrc button b{font-size:14px}
+.capgrid .auto{grid-column:1/-1;background:var(--lime);border-color:var(--lime)}
+.capsrc{display:grid;gap:10px;margin-top:12px} .capsrc button{flex-direction:row;justify-content:flex-start;padding:16px;text-align:right}
+.capsrc button small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.capimg{display:block;max-width:100%;max-height:220px;margin:8px auto;border-radius:8px;border:1px solid var(--line)}
+#viewOld{pointer-events:none}
+#viewOld::before{content:"⟳ بيحدّث…";position:fixed;top:60px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;padding:3px 12px;border-radius:12px;z-index:25;opacity:.85}
+/* الاستيراد + كارت الفلوس الكامل (imports.js) */
+.stages{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mtot{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0 10px;background:var(--soft)}
+.mtot > div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.mtot > div:last-of-type{border-bottom:0}
+.mtot small{display:block;color:var(--muted);font-size:11.5px;font-weight:400}
+.mtot .t{font-size:17px;border-top:1px solid var(--ink);margin-top:2px}
+.qline.manual{opacity:.55} .qline.manual small::after{content:" · يدوي — مش داخل في الكاش"}

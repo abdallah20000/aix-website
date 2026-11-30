@@ -148,7 +148,9 @@ async function viewDash() {
 
 // كارت الفلوس: السيرفر هو اللي بيقرر مين يشوف (sys_config.finance_viewers) — الأدمن اللي مش في القايمة الدالة بترفضه
 async function loadMoney() {
-  let m; try { m = await rpc("sys_balances_get"); } catch { $("moneyCard")?.remove(); return; }
+  let m; try { m = await (window.pendingBal || rpc("sys_balances_get")); window.pendingBal = null; if (!m) m = await rpc("sys_balances_get"); }
+  catch { window.pendingBal = null; try { localStorage.removeItem("aix.fin." + me.email); } catch {} $("moneyCard")?.remove(); return; }
+  window.lastBal = m; try { localStorage.setItem("aix.fin." + me.email, "1"); } catch { /* no storage */ }
   const box = $("moneyCard"); if (!box) return;
   const when = x => x ? fmt(x, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
   box.innerHTML = `<section class="card dcard money"><div class="dh"><b>💵 الفلوس</b><span>${m.last_updated ? "آخر تحديث " + esc(when(m.last_updated)) : "لسه مفيش أرقام"}</span></div>
