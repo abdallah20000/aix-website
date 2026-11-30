@@ -116,3 +116,17 @@ table.own td.n{font-family:"Archivo",var(--font);text-align:center}
 .prow.off{opacity:.5}
 .pthumb{width:56px;height:56px;object-fit:contain;border-radius:8px;border:1px solid var(--line);display:block}
 .totals input[type=number]{width:90px}
+
+/* الداشبورد + كارت الفلوس */
+.dcard{cursor:pointer}
+.dcard .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.dcard .dh b{font-size:16px}
+.dcard .dh span{font-size:12px;color:var(--muted);white-space:nowrap}
+.dnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
+.dnums div{background:var(--soft);border-radius:8px;padding:7px 4px;text-align:center;min-width:0}
+.dnums b{display:block;font-family:"Archivo",var(--font);font-size:18px;direction:ltr;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dnums small{color:var(--muted);font-size:11.5px;line-height:1.3;display:block}
+.dnums .red b{color:var(--red)} .dnums .amber b{color:var(--amber)} .dnums .blue b{color:var(--blue)}
+.dfoot{margin:8px 0 0}
+.dcard.money{cursor:default;border-color:var(--lime-dark)}
+.dcard.money .qline:first-of-type{border-top:0}
