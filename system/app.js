@@ -14,7 +14,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&l
 const STATUS = { new:"جديدة", doing:"شغال", blocked:"واقفة", review:"مستنية موافقة", done:"خلصت", cancelled:"اتراجعت" };
 const PRIORITY = { low:"مش مستعجلة", normal:"عادية", high:"مهمة", urgent:"عاجلة" };
 const MODULES = [["users","المستخدمين"],["tasks","المهام"],["inventory","المخزون"],["sales","المبيعات"],["purchasing","المشتريات"],
-                 ["accounts","الحسابات"],["projects","المشاريع"],["hr","الموظفين"],["reports","التقارير"]];
+                 ["accounts","الحسابات"],["projects","المشاريع"],["hr","الموظفين"],["reports","التقارير"],["installs","التركيبات"]];
 const LEVELS = [["","—"],["view","يشوف"],["edit","يعدّل"],["approve","يوافق"]];
 
 const ERRORS = {
@@ -516,9 +516,10 @@ async function viewNotifications() {
   v.innerHTML = `<div class="hello"><h2>الإشعارات</h2><p>مهمة جديدة، اتأخرت، خلصت، واقفة، تعليق</p></div>
     <div class="card"><b>إشعارات الموبايل (Push)</b><p class="hint" id="pushHint">${esc(pushState)}</p>
       ${pushState ? "" : `<button class="btn lime sm" id="pushBtn">شغّل الإشعارات على الجهاز ده</button>`}</div>
-    <div class="card">${list.map(n => `<div class="noti ${n.read_at ? "" : "unread"}" ${n.ref?.task ? `data-open="${esc(n.ref.task)}"` : ""}>
+    <div class="card">${list.map(n => `<div class="noti ${n.read_at ? "" : "unread"}" ${n.ref?.task ? `data-open="${esc(n.ref.task)}"` : n.ref?.route ? `data-route="${esc(n.ref.route)}"` : ""}>
       <b>${esc(n.title)}</b><p>${esc(n.body || "")}</p><small>${ago(n.created_at)}</small></div>`).join("") || `<div class="empty">مفيش إشعارات</div>`}</div>`;
   document.querySelectorAll(".noti[data-open]").forEach(n => n.onclick = () => { location.hash = "#task/" + n.dataset.open; });
+  document.querySelectorAll(".noti[data-route]").forEach(n => n.onclick = () => { location.hash = "#" + n.dataset.route; });
   if ($("pushBtn")) $("pushBtn").onclick = enablePush;
   if (list.some(n => !n.read_at)) { try { await api.notificationsRead(null); } catch {} refreshBell(); }
 }

@@ -97,7 +97,7 @@ async function viewClients(tab) {
   const v = $("view"), lv = salesLevel();
   const tabs = `<div class="tabs2"><a href="#clients" aria-current="${tab !== "quotes" && tab !== "unassigned" && tab !== "all"}">${lv === 9 ? "عملائي" : "العملاء"}</a>
     ${lv === 9 ? `<a href="#clients/all" aria-current="${tab === "all"}">كل العملاء</a><a href="#clients/unassigned" aria-current="${tab === "unassigned"}">مش متوزّع</a>` : ""}
-    <a href="#quotes" aria-current="${tab === "quotes"}">العروض</a></div>`;
+    <a href="#quotes" aria-current="${tab === "quotes"}">العروض</a><a href="#sales">البيعات</a></div>`;
   v.innerHTML = tabs + `<div class="empty">بيحمّل…</div>`;
   try { await crmMe(); } catch (e) { v.innerHTML = tabs + `<div class="empty">${esc(crmErr(e))}</div>`; return; }
   if (tab === "quotes") return renderQuotes(v, tabs);
@@ -203,9 +203,10 @@ async function viewLead(id) {
     <div class="card"><ul class="tl">${tl.map(x => `<li>${esc(x.body)}<small>${esc(x.by || "")} · ${esc(fmt(x.at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</small></li>`).join("")
       || `<li class="hint">لسه مفيش متابعات</li>`}</ul></div>
     ${d.installations.length ? `<div class="sec"><span>تركيبات (بنفس الموبايل)</span><span>${d.installations.length}</span></div>
-      <div class="card">${d.installations.map(s => `<div class="act">${esc(s.customer_name || "")} — ${esc(s.status || "")}<br><small>${fmtDay(s.scheduled_date)} ${esc(s.scheduled_time || "")} · ${esc(s.technician || "")}</small></div>`).join("")}</div>` : ""}
+      <div class="card">${d.installations.map(s => `<div class="act" data-inst="${esc(s.id)}" style="cursor:pointer">${esc(s.customer_name || "")} — ${esc(s.status || "")}<br><small>${fmtDay(s.scheduled_date)} ${esc(s.scheduled_time || "")} · ${esc(s.technician || "")}</small></div>`).join("")}</div>` : ""}
   </div>`;
   document.querySelectorAll("[data-q]").forEach(a => a.onclick = () => { location.hash = "#quote/" + a.dataset.q; });
+  document.querySelectorAll("[data-inst]").forEach(a => a.onclick = () => { location.hash = "#install/" + a.dataset.inst; });
   if ($("lEdit")) $("lEdit").onclick = () => openLeadForm(l);
   if ($("lNewQ")) $("lNewQ").onclick = () => { location.hash = "#qnew/" + id; };
   if ($("fuF")) $("fuF").onsubmit = async e => {
@@ -357,7 +358,7 @@ function renderQuote() {
     <div class="form card"><label for="hNotes">ملاحظات للعميل</label><textarea id="hNotes" ${ed ? "" : "disabled"}>${esc(h.notes || "")}</textarea>
       <label for="hTerms">الشروط</label><textarea id="hTerms" style="min-height:120px" class="ltr" ${ed ? "" : "disabled"}>${esc(h.terms || "")}</textarea></div>
     ${Q.id && Q.status === "sent" && salesLevel() >= 2 ? `<div class="actions"><button class="btn lime" data-set="accepted">العميل وافق ✓ (اتقبل)</button><button class="btn line" data-set="rejected">اترفض</button></div>` : ""}
-    ${Q.id && Q.status === "accepted" ? `<div class="warn ok">✓ العرض ده اتقبل — بيتحسب بيعة للعميل «${esc(Q.lead?.name || "")}».</div>` : ""}
+    ${Q.id && Q.status === "accepted" ? `<div class="warn ok">✓ العرض ده اتقبل — بيتحسب بيعة للعميل «${esc(Q.lead?.name || "")}».</div><div id="saleBox"></div>` : ""}
     <div class="sticky-actions">${ed ? `<button class="btn lime" id="qSave">حفظ</button>` : ""}
       <button class="btn" id="qPdf">📄 PDF وابعته</button>${Q.id ? `<button class="btn line" id="qCopy">نسخة جديدة</button>` : ""}</div>
   </div>`;
@@ -554,7 +555,7 @@ async function makePdf() {
 }
 
 // ---------------------------------------------------------------- admin screen add-ons (templates, new sign-ups, who owns what)
-const TEMPLATES = [["sales", "مبيعات", "المبيعات يعدّل + المهام يعدّل"], ["tech", "فني", "المهام يعدّل + المخزون يشوف"], ["ops", "مدير تشغيل", "كل حاجة يعدّل"]];
+const TEMPLATES = [["sales", "مبيعات", "المبيعات يعدّل + المهام يعدّل"], ["tech", "فني", "المهام يعدّل + المخزون يشوف + التركيبات يعدّل"], ["ops", "مدير تشغيل", "كل حاجة يعدّل"]];
 const appViewAdmin = viewAdmin;
 viewAdmin = async function () {
   await appViewAdmin();
