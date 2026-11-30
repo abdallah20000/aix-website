@@ -2,7 +2,9 @@
 //   GET  /.netlify/functions/sys-push  -> { publicKey }  (VAPID public key for the page to subscribe; null if not set)
 //   POST /.netlify/functions/sys-push  <- called by Supabase (pg_net, migration 115) with header x-sys-push-secret
 //        body { notification: {id,title,body,ref,...}, subscriptions: [{endpoint,p256dh,auth}] }
-// Netlify env vars (set by Abdallah — never in the repo):
+// Keys: either Netlify env vars below, or (default, no Netlify needed) Supabase sys_config
+//   vapid_public / vapid_private sent in the POST body by sys_push_dispatch (migration 120).
+// Optional Netlify env vars (never in the repo):
 //   VAPID_PUBLIC_KEY   base64url, 65-byte uncompressed P-256 point
 //   VAPID_PRIVATE_KEY  base64url, 32-byte P-256 private scalar
 //   SYS_PUSH_SECRET    same value as sys_config.push_secret in Supabase
@@ -45,26 +47,34 @@ export function encrypt(payload, p256dh, auth) {
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
 
+// Known Web Push services only (the function never fetches any other host).
+const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//;
+
 export default async (req) => {
-  const pub = process.env.VAPID_PUBLIC_KEY || null;
-  if (req.method === "GET") return json({ publicKey: pub });
+  // Keys can live in Netlify env vars OR in Supabase (sys_config, sent by sys_push_dispatch in the body).
+  if (req.method === "GET") return json({ publicKey: process.env.VAPID_PUBLIC_KEY || null });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
-  const secret = process.env.SYS_PUSH_SECRET || "";
-  const given = req.headers.get("x-sys-push-secret") || "";
-  if (!secret || given.length !== secret.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret)))
-    return json({ error: "unauthorized" }, 401);
-  if (!pub || !process.env.VAPID_PRIVATE_KEY) return json({ error: "vapid keys not set" }, 503);
-
   let input; try { input = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  const secret = process.env.SYS_PUSH_SECRET || "";
+  if (secret) {
+    const given = req.headers.get("x-sys-push-secret") || "";
+    if (given.length !== secret.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret)))
+      return json({ error: "unauthorized" }, 401);
+  }
+  const v = input.vapid || {};
+  const pub = process.env.VAPID_PUBLIC_KEY || v.publicKey || null;
+  const priv = process.env.VAPID_PRIVATE_KEY || v.privateKey || null;
+  if (!pub || !priv) return json({ error: "vapid keys not set" }, 503);
+
   const n = input.notification || {}, subs = Array.isArray(input.subscriptions) ? input.subscriptions.slice(0, 50) : [];
   const payload = JSON.stringify({ id: n.id, title: n.title, body: n.body, ref: n.ref, kind: n.kind }).slice(0, 3000);
-  const key = vapidKey(pub, process.env.VAPID_PRIVATE_KEY);
-  const subject = process.env.VAPID_SUBJECT || "https://aixegypt.com";
+  let key; try { key = vapidKey(pub, priv); } catch { return json({ error: "bad vapid keys" }, 400); }
+  const subject = process.env.VAPID_SUBJECT || v.subject || "https://aixegypt.com";
 
   const results = await Promise.all(subs.map(async s => {
     try {
-      if (!/^https:\/\//.test(s.endpoint || "")) return { status: "bad endpoint" };
+      if (!PUSH_HOST.test(s.endpoint || "")) return { status: "bad endpoint" };
       const r = await fetch(s.endpoint, { method: "POST", headers: {
         "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high",
         Authorization: vapidAuth(s.endpoint, pub, key, subject) }, body: encrypt(payload, s.p256dh, s.auth) });
