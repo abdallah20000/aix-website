@@ -6,28 +6,71 @@
 const AI_ERR = [["company daily limit", "الشركة خلّصت طلبات النهارده — بكرة يتجدد"], ["daily limit reached", "خلّصت طلباتك النهارده — بكرة يتجدد"],
   ["ai not configured", "لسه مفيش مفتاح Gemini — عبدالله يحطه في sys_config (gemini_api_key)"], ["ai not available", "pg_net مش متفعّل في Supabase"],
   ["file too big", "الملف كبير قوي — صوّر تاني أو سجّل أقصر"], ["bad file type", "نوع الملف مش مدعوم"], ["empty file", "الملف فاضي"], ["bad file", "الملف بايظ"],
-  ["timeout", "Gemini ما ردّش — جرّب تاني"], ["unreadable answer", "Gemini رد بحاجة مش مفهومة — جرّب تاني"], ["gemini 4", "Gemini رفض الطلب"],
-  ["gemini 5", "Gemini واقع دلوقتي — جرّب كمان شوية"], ["network", "مشكلة في الاتصال بـ Gemini"], ["account not found", "الحساب مش موجود"]];
-const aiErr = e => { const m = (e && (e.message || e)) + ""; const k = AI_ERR.find(([x]) => m.includes(x)); return k ? k[1] + (/gemini \d/.test(m) ? ` (${m.slice(0, 120)})` : "") : opsErr(e); };
+  ["unreadable answer", "Gemini رد بحاجة مش مفهومة — جرّب تاني"],
+  ["gemini 400", "Gemini رفض الطلب"], ["gemini 401", "مفتاح Gemini مش شغال"], ["gemini 403", "مفتاح Gemini مش شغال أو مش مسموح له"],
+  ["gemini 404", "اسم الموديل غلط أو مش متاح — غيّر gemini_model في sys_config"], ["gemini 429", "وصلنا حد Gemini دلوقتي — استنى دقيقة وجرّب"],
+  ["gemini 4", "Gemini رفض الطلب"], ["gemini 5", "Gemini واقع أو زحمة دلوقتي — جرّب كمان شوية"],
+  ["network", "Gemini اتأخر ومردّش (حتى بعد الموديل الأسرع) — جرّب تسجيل أقصر أو كمان شوية"], ["timeout", "Gemini اتأخر ومردّش — جرّب تاني"],
+  ["account not found", "الحساب مش موجود"]];
+// the Arabic line + what Gemini itself said (its error.message), so the reason is visible right away
+const aiErr = e => { const m = (e && (e.message || e)) + ""; const k = AI_ERR.find(([x]) => m.includes(x));
+  const said = (m.match(/^gemini \d+: (.*?)(?: \[[^\]]*\])?$/s) || [])[1];
+  return k ? k[1] + (said ? ` — «${said.slice(0, 160)}»` : "") : opsErr(e); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// ---------------------------------------------------------------- the round trip
+// ---------------------------------------------------------------- the round trip (shared by every photo / voice screen)
+// start() sends the files and returns {job, left_today}; then sys_ai_result every 1.5s. The server waits 30s per model and moves
+// to the faster model by itself once, so the page gives up after 100s at most. Cancel works at any moment.
 let aiCancel = false;
-async function aiRun(kind, mime, b64, hint, label) {
+async function aiWait(label, start) {
   aiCancel = false;
-  sheet(`<div class="aiwait"><div class="spin"></div><b>${esc(label)}</b><p class="hint">Gemini بيقرا… ده بياخد ثواني</p>
-    <button class="btn line" id="aiStop">إلغاء</button></div>`);
-  $("aiStop").onclick = () => { aiCancel = true; closeSheet(); };
-  const s = await rpc("sys_ai_start", { p_kind: kind, p_mime: mime, p_data: b64, p_hint: hint || null });
   const t0 = Date.now();
-  for (;;) {
-    await sleep(1500);
-    if (aiCancel) throw new Error("cancelled");
-    const r = await rpc("sys_ai_result", { p_job: s.job });
-    if (r.status === "done") return { job: s.job, result: r.result || {}, left: s.left_today };
-    if (r.status === "error") throw new Error(r.error || "error");
-    if (Date.now() - t0 > 150000) throw new Error("timeout");
-  }
+  sheet(`<div class="aiwait"><div class="spin"></div><b>${esc(label)}</b><p class="aisec" id="aiSec">بيحلّل… 0 ثانية</p>
+    <p class="hint" id="aiNote"></p><button class="btn line" id="aiStop">إلغاء</button></div>`);
+  $("aiStop").onclick = () => { aiCancel = true; closeSheet(); };
+  const tick = setInterval(() => { const el = $("aiSec"); if (el) el.textContent = `بيحلّل… ${Math.floor((Date.now() - t0) / 1000)} ثانية`; }, 250);
+  try {
+    const s = await start();
+    for (;;) {
+      if (aiCancel) throw new Error("cancelled");
+      await sleep(1500);
+      if (aiCancel) throw new Error("cancelled");
+      const r = await rpc("sys_ai_result", { p_job: s.job });
+      if (aiCancel) throw new Error("cancelled");
+      if (r.status === "done") return { job: s.job, result: r.result || {}, left: s.left_today };
+      if (r.status === "error") throw new Error(r.error || "error");
+      if (r.attempt > 1 && $("aiNote")) $("aiNote").textContent = r.note === "retry_no_thinking" ? "بيعيد الطلب بإعدادات أبسط…" : "الموديل الأول اتأخر — بجرّب الأسرع…";
+      if (Date.now() - t0 > 100000) throw new Error("timeout");
+    }
+  } finally { clearInterval(tick); }
+}
+const aiRun = (kind, mime, b64, hint, label) => aiWait(label, () => rpc("sys_ai_start", { p_kind: kind, p_mime: mime, p_data: b64, p_hint: hint || null }));
+// errors stay on screen (not a toast that disappears) with Gemini's own message
+function aiFail(e) {
+  if (e && e.message === "cancelled") return;
+  sheet(`<div class="aiwait"><div class="warn red">⚠ ${esc(aiErr(e))}</div><button class="btn line" id="aiX">قفل</button></div>`);
+  $("aiX").onclick = closeSheet;
+}
+
+// ---------------------------------------------------------------- the mic: mono, low bitrate (opus 24kbps ≈ 3KB a second)
+const MIC_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm", "audio/mp4"];
+async function micOpen() {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast("الموبايل ده مش بيدعم التسجيل من المتصفح"); return null; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch { try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast("لازم توافق على المايك من المتصفح"); return null; } }
+  const type = MIC_TYPES.find(t => MediaRecorder.isTypeSupported?.(t));
+  let rec;
+  try { rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 24000 }); }
+  catch { rec = new MediaRecorder(stream); }
+  return { stream, rec };
+}
+// webm / ogg opus goes as it is (small). Anything else (iPhone mp4) becomes 16 kHz mono WAV, which Gemini always reads.
+async function micPayload(raw) {
+  const t = (raw.type || "").split(";")[0];
+  if (t === "audio/webm" || t === "audio/ogg") return { mime: t, data: await b64Of(raw) };
+  try { return { mime: "audio/wav", data: await b64Of(await toWav16k(raw)) }; }
+  catch { return { mime: (t || "audio/webm").replace("audio/mp4", "audio/m4a").replace("audio/x-m4a", "audio/m4a"), data: await b64Of(raw) }; }
 }
 
 // nearest name: same words count most (Arabic letters folded, case and punctuation ignored)
@@ -65,7 +108,7 @@ function pickInvoice() {
       if (!(r.result.items || []).length) toast("مقدرتش أطلّع بنود من الصورة — كمّل بإيدك");
       aiDraft = { src: "invoice", job: r.job, image: url, data: r.result };
       if (location.hash === "#pnew") route(); else location.hash = "#pnew";
-    } catch (e) { if (e.message !== "cancelled") { closeSheet(); toast(aiErr(e)); } }
+    } catch (e) { aiFail(e); }
   };
   inp.click();
 }
@@ -125,9 +168,8 @@ async function toWav16k(blob) {
 const b64Of = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
 
 async function openVoice(hint) {
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast("الموبايل ده مش بيدعم التسجيل من المتصفح");
-  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast("لازم توافق على المايك من المتصفح"); }
-  const rec = new MediaRecorder(stream), chunks = []; let t0 = 0, tick, done = false;
+  const mic = await micOpen(); if (!mic) return;
+  const { stream, rec } = mic, chunks = []; let t0 = 0, tick, done = false;
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopAll = () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); };
   sheet(`<div class="aiwait"><button class="mic" id="micBtn" aria-label="ابدأ التسجيل">🎤</button><b id="micT">دوس واتكلم بالمصري</b>
@@ -144,10 +186,9 @@ async function openVoice(hint) {
     stopAll(); if (done) return; done = true;
     const raw = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
     if (raw.size < 1000) { closeSheet(); return toast("التسجيل قصير قوي"); }
-    let blob = raw, mime = "audio/wav";
-    try { blob = await toWav16k(raw); } catch { mime = (raw.type.split(";")[0] || "audio/webm").replace("audio/mp4", "audio/m4a").replace("audio/x-m4a", "audio/m4a"); }
-    try { const r = await aiRun("voice", mime, await b64Of(blob), hint, "🎤 بيسمع ويفهم"); showVoice(r, hint); }
-    catch (e) { if (e.message !== "cancelled") { closeSheet(); toast(aiErr(e)); } }
+    const f = await micPayload(raw);
+    try { const r = await aiRun("voice", f.mime, f.data, hint, "🎤 بيسمع ويفهم"); showVoice(r, hint); }
+    catch (e) { aiFail(e); }
   };
 }
 
