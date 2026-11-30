@@ -519,6 +519,8 @@ async function viewBoard() {
 }
 
 // ---------------------------------------------------------------- notifications
+const NOTI_IC = [["task.reminder", "🗓️"], ["task", "☑"], ["stock", "📦"], ["sale", "💰"], ["purchase", "🛒"], ["import", "🚢"], ["install", "🔧"], ["crm", "📞"], ["decision", "⚖️"]];
+const notiIcon = k => (NOTI_IC.find(([p]) => String(k || "").startsWith(p)) || [0, "🔔"])[1];
 async function viewNotifications() {
   const v = $("view"); v.innerHTML = `<div class="empty">بيحمّل…</div>`;
   let list = []; try { list = await api.notifications(); } catch (e) { v.innerHTML = `<div class="empty">${esc(arErr(e))}</div>`; return; }
@@ -527,8 +529,8 @@ async function viewNotifications() {
   v.innerHTML = `<div class="hello"><h2>الإشعارات</h2><p>مهمة جديدة، اتأخرت، خلصت، واقفة، تعليق</p></div>
     <div class="card"><b>إشعارات الموبايل (Push)</b><p class="hint" id="pushHint">${esc(pushState)}</p>
       ${pushState ? "" : `<button class="btn lime sm" id="pushBtn">شغّل الإشعارات على الجهاز ده</button>`}</div>
-    <div class="card">${list.map(n => `<div class="noti ${n.read_at ? "" : "unread"}" ${n.ref?.task ? `data-open="${esc(n.ref.task)}"` : n.ref?.route ? `data-route="${esc(n.ref.route)}"` : ""}>
-      <b>${esc(n.title)}</b><p>${esc(n.body || "")}</p><small>${ago(n.created_at)}</small></div>`).join("") || `<div class="empty">مفيش إشعارات</div>`}</div>`;
+    <div class="card">${list.map(n => `<div class="noti ${n.read_at ? "" : "unread"}" ${n.kind === "task.reminder" ? `data-route="agenda"` : n.ref?.task ? `data-open="${esc(n.ref.task)}"` : n.ref?.route ? `data-route="${esc(n.ref.route)}"` : ""}>
+      <b><span class="nic">${notiIcon(n.kind)}</span> ${esc(n.title)}</b><p>${esc(n.body || "")}</p><small>${ago(n.created_at)}</small></div>`).join("") || `<div class="empty">مفيش إشعارات</div>`}</div>`;
   document.querySelectorAll(".noti[data-open]").forEach(n => n.onclick = () => { location.hash = "#task/" + n.dataset.open; });
   document.querySelectorAll(".noti[data-route]").forEach(n => n.onclick = () => { location.hash = "#" + n.dataset.route; });
   if ($("pushBtn")) $("pushBtn").onclick = enablePush;
