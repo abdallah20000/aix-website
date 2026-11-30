@@ -128,10 +128,10 @@ async function viewClients(tab) {
   load();
   if (tab === "mine") rpc("sys_crm_my_old_tasks").then(ts => {
     if (!ts.length || !$("oldTasks")) return;
-    $("oldTasks").innerHTML = `<details class="card"><summary><b>مهامك من الـ CRM القديم (${ts.length})</b></summary>
+    $("oldTasks").innerHTML = `<details class="card"><summary><b>مهام العملاء المفتوحة عليك (${ts.length})</b> — <a href="#ctasks">افتحها واقفلها ←</a></summary>
       ${ts.map(x => `<div class="qline" data-lead="${esc(x.lead_id || "")}"><span>${esc(x.title)}<small>${esc(x.lead_name || "")}</small></span>
         <small>${x.due_at ? esc(fmt(x.due_at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) : "من غير ميعاد"}</small></div>`).join("")}
-      <p class="hint">المهام دي بتتقفل لسه من الـ CRM القديم (crm.html) لحد ما تتنقل.</p></details>`;
+      </details>`;
     $("oldTasks").querySelectorAll("[data-lead]").forEach(a => a.onclick = () => { if (a.dataset.lead) location.hash = "#lead/" + a.dataset.lead; });
   }).catch(() => {});
 }
@@ -197,8 +197,8 @@ async function viewLead(id) {
       <div class="grid2"><div><label for="fuSt">غيّر الحالة</label><select id="fuSt">${opts(L_STATUS, "", "بدون تغيير")}</select></div>
       <div><label for="fuNext">المتابعة الجاية</label><input type="date" id="fuNext"></div></div>
       <div class="actions"><button class="btn" id="fuBtn">سجّل</button></div></form>` : ""}
-    ${d.tasks.length ? `<div class="sec"><span>مهام مفتوحة من الـ CRM القديم</span><span>${d.tasks.length}</span></div>
-      <div class="card">${d.tasks.map(t => `<div class="act">${esc(t.title)}<br><small>${esc(t.assigned_to || "")} · ${t.due_at ? esc(fmt(t.due_at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) : "من غير ميعاد"}</small></div>`).join("")}</div>` : ""}
+    ${d.tasks.length ? `<div class="sec"><span>مهام العميل المفتوحة</span><span>${d.tasks.length}</span></div>
+      <div class="card">${d.tasks.map(t => `<div class="act" data-ctask style="cursor:pointer">${esc(t.title)}<br><small>${esc(t.assigned_to || "")} · ${t.due_at ? esc(fmt(t.due_at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) : "من غير ميعاد"}</small></div>`).join("")}</div>` : ""}
     <div class="sec"><span>التاريخ</span><span>${tl.length}</span></div>
     <div class="card"><ul class="tl">${tl.map(x => `<li>${esc(x.body)}<small>${esc(x.by || "")} · ${esc(fmt(x.at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</small></li>`).join("")
       || `<li class="hint">لسه مفيش متابعات</li>`}</ul></div>

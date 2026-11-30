@@ -696,7 +696,8 @@ async function viewSale(id) {
 let stockQ = "";
 async function viewStock() {
   const v = $("view"), co = coOf("inventory"), canEd = lvlIn(co, "inventory") >= 2;
-  const head = `<div class="hello"><h2>المخزن</h2><p>مخزن واحد: بيزيد من استلام الشراء، وبيقل من بنود التركيب وصرف البيعة</p></div>` + coChips("inventory");
+  const head = `<div class="tabs2"><a href="#stock" aria-current="true">الأصناف</a><a href="#counts">الجرد</a><a href="#moves">الحركات</a></div>
+    <p class="hint" style="margin-top:0">مخزن واحد: بيزيد من استلام الشراء، وبيقل من بنود التركيب وصرف البيعة</p>` + coChips("inventory");
   busy(v, head);
   let rows; try { rows = await rpc("sys_items_list", { p_company: co, p_warehouse: null }); } catch (e) { if (here("stock")) oops(v, e, head); return; }
   if (!here("stock")) return;
@@ -709,11 +710,11 @@ async function viewStock() {
   wireCoChips("inventory", viewStock);
   const draw = () => { const q = stockQ.trim().toLowerCase();
     const list = rows.filter(r => !q || [r.name, r.code, r.category].some(x => String(x || "").toLowerCase().includes(q)));
-    $("stl").innerHTML = list.length ? `<div class="card">${list.map(r => `<div class="qline" data-it="${esc(r.id)}" ${canEd ? "" : 'style="cursor:default"'}>
+    $("stl").innerHTML = list.length ? `<div class="card">${list.map(r => `<div class="qline" data-it="${esc(r.id)}">
         <span>${esc(r.name)}<small>${r.code ? `<span class="ltr">${esc(r.code)}</span> · ` : ""}${esc(r.category || "")}${r.min_qty != null ? ` · الحد الأدنى ${money(r.min_qty)}` : ""}</small></span>
         <span style="text-align:left"><span class="money">${money(r.total_qty)}</span> ${esc(r.unit || "")}${r.low ? `<br><span class="pill d-rejected">ناقص</span>` : ""}</span></div>`).join("")}</div>`
       : `<div class="empty">${q ? "مفيش نتايج" : "لسه مفيش أصناف" + (canEd ? " — اضغط + واختار «صنف مخزن»" : "")}</div>`;
-    if (canEd) document.querySelectorAll("[data-it]").forEach(a => a.onclick = () => openItemForm(rows.find(r => r.id === a.dataset.it), co)); };
+    document.querySelectorAll("[data-it]").forEach(a => a.onclick = () => { location.hash = "#item/" + a.dataset.it; }); };
   $("stq").oninput = e => { stockQ = e.target.value; draw(); };
   draw();
 }
@@ -743,13 +744,13 @@ function openItemForm(it, co) {
     $("mvf").onsubmit = async e => { e.preventDefault(); $("mvBtn").disabled = true; await whsReady; // the list may still be on its way
       if (!whs.length) { $("mvBtn").disabled = false; return toast("مفيش مخزن متسجّل للشركة دي"); }
       try { const r = await rpc("sys_move", { p_company: co, p_item: it.id, p_warehouse: $("mvWh").value, p_kind: kind, p_qty: Number($("mvQty").value), p_ref: null, p_note: $("mvNote").value });
-        closeSheet(); toast(`اتسجّل ✓ — الرصيد بقى ${money(r.qty_after)}`); viewStock(); } catch (err) { toast(opsErr(err)); $("mvBtn").disabled = false; } };
+        closeSheet(); toast(`اتسجّل ✓ — الرصيد بقى ${money(r.qty_after)}`); route(); } catch (err) { toast(opsErr(err)); $("mvBtn").disabled = false; } };
   }
   $("itCancel").onclick = closeSheet; setTimeout(() => $("itName").focus(), 50);
   $("itf").onsubmit = async e => { e.preventDefault(); $("itSave").disabled = true;
     try { await rpc("sys_item_save", { p_company: $("itCo")?.value || co, p_id: it?.id || null, p_code: $("itCode").value, p_name: $("itName").value,
         p_category: $("itCat").value, p_unit: $("itUnit").value, p_min_qty: num($("itMin").value) });
-      closeSheet(); toast(it ? "اتعدل ✓" : "الصنف اتضاف ✓"); if (location.hash === "#stock") viewStock(); else location.hash = "#stock"; }
+      closeSheet(); toast(it ? "اتعدل ✓" : "الصنف اتضاف ✓"); if (location.hash === "#stock" || location.hash.startsWith("#item/")) route(); else location.hash = "#stock"; }
     catch (err) { toast(/duplicate key|sys_items_company_code_key/.test(err.message || "") ? "الكود ده مستخدم لصنف تاني" : opsErr(err)); $("itSave").disabled = false; } };
 }
 
