@@ -1,0 +1,132 @@
+/* نظام AIX — العملاء وعروض الأسعار (crm.js). Same look as index.html. */
+.tabs2{display:flex;gap:6px;margin-bottom:10px}
+.tabs2 a{flex:1;text-align:center;padding:8px 0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.tabs2 a[aria-current="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.search{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:8px}
+.chip b{font-family:"Archivo",var(--font);margin-inline-start:4px}
+.lead{cursor:pointer}
+.lead .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.lead h3{margin:0;font-size:16px;font-weight:600}
+.lead .meta{font-size:12.5px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.lead .meta .late{color:var(--red);font-weight:700}
+.lead.unassigned{border-inline-start:4px solid var(--amber)}
+.pill.s-new{background:var(--soft)} .pill.s-contacted,.pill.s-visit_scheduled,.pill.s-site_visit{background:#e6eefb;color:var(--blue)}
+.pill.s-quotation_sent,.pill.s-negotiation{background:var(--amber-soft);color:var(--amber)}
+.pill.s-won{background:var(--lime);color:#000} .pill.s-lost{background:#eee;color:#777}
+.pill.q-draft{background:var(--soft)} .pill.q-sent{background:#e6eefb;color:var(--blue)}
+.pill.q-accepted{background:var(--lime);color:#000} .pill.q-rejected{background:#eee;color:#777}
+.pill.d-pending{background:var(--amber-soft);color:var(--amber)} .pill.d-approved{background:#e8f3da;color:var(--lime-dark)} .pill.d-rejected{background:var(--red-soft);color:var(--red)}
+.quick{display:flex;gap:6px;margin:8px 0}
+.quick a,.quick button{flex:1;text-align:center;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 0;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none}
+.warn{background:var(--amber-soft);color:#6b4000;border:1px solid #f0d6a8;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.warn.red{background:var(--red-soft);color:var(--red);border-color:#f3b3ad}
+.warn.ok{background:#e8f3da;color:var(--lime-dark);border-color:#cfe5b4}
+.qline{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:9px 2px;font-size:14px;cursor:pointer}
+.qline:first-child{border-top:0}
+.qline small{color:var(--muted);font-size:12px;display:block}
+.money{font-family:"Archivo",var(--font);direction:ltr;unicode-bidi:isolate;font-weight:700}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.tl li small{color:var(--muted);display:block;font-size:12px}
+.form input[type=tel],.form input[type=number],.form input[type=date],.form input[type=search]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+/* quote editor */
+.qitem{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}
+.qitem .r1{display:flex;gap:8px;align-items:center}
+.qitem .r1 img{width:40px;height:40px;object-fit:contain;border-radius:6px;border:1px solid var(--line);flex:0 0 40px}
+.qitem input,.qitem select{padding:8px;border:1px solid var(--line);border-radius:7px;background:#fff;width:100%;min-width:0}
+.qitem input[readonly]{background:var(--soft);color:var(--muted)}
+.qitem .r2{display:grid;grid-template-columns:1.2fr .8fr 1fr .9fr;gap:6px;margin-top:6px;align-items:center}
+.qitem .r2 label{font-size:11px;color:var(--muted);display:block}
+.qitem .lt{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px}
+.qitem .x{border:0;background:none;color:var(--red);font-size:20px;padding:0 6px}
+.totals{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.totals div{display:flex;justify-content:space-between;padding:3px 0;font-size:14px}
+.totals .t{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;font-size:17px}
+.totals select,.totals input{width:90px;padding:5px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.sticky-actions{position:sticky;bottom:calc(64px + var(--safe-b));background:var(--soft);padding:8px 0;display:flex;gap:8px;z-index:5}
+/* product picker */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:56vh;overflow:auto;padding:2px}
+.pcard{position:relative;border:1px solid var(--line);border-radius:10px;background:#fff;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.pcard img,.pcard .ph{width:100%;aspect-ratio:1;object-fit:contain;border-radius:6px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:26px}
+.pcard .pn{font-size:11.5px;line-height:1.3;max-height:3.9em;overflow:hidden}
+.pcard .pp{font-size:12px;font-weight:700;direction:ltr}
+.pcard .cnt{position:absolute;top:4px;left:4px;background:var(--lime);color:#000;border-radius:9px;font-size:11px;font-weight:700;padding:0 6px}
+.menu-list{display:grid;gap:8px;margin-top:10px}
+.menu-list button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:13px;font-size:15px;font-weight:600;text-align:right}
+.menu-list button span{font-size:20px}
+table.own{width:100%;border-collapse:collapse;font-size:13px}
+table.own th,table.own td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+table.own td.n{font-family:"Archivo",var(--font);text-align:center}
+
+/* PDF template (same as crm.html) — rendered off-screen, captured by html2pdf */
+#pdfHolder{position:fixed;left:-10000px;top:0}
+#pdfDoc{-webkit-text-size-adjust:100%;text-size-adjust:100%;direction:ltr;text-align:left;width:794px;background:#fff;color:#1f1f1f;font-family:"Roboto","Helvetica Neue",Arial,sans-serif;font-size:12.5px;line-height:1.45;padding:0 0 10px}
+#pdfDoc .d-band{display:flex;justify-content:space-between;align-items:flex-start;background:#eef6ee;padding:26px 34px 46px}
+#pdfDoc .d-band img{height:80px;display:block}
+#pdfDoc .d-mail{color:#1a3fd6;font-weight:700;font-size:12px;margin-top:10px}
+#pdfDoc .d-phone{font-weight:700;font-size:12px;margin-top:2px}
+#pdfDoc .d-addr{text-align:right;font-size:12.5px;line-height:1.55;padding-top:18px}
+#pdfDoc .d-titlerow{display:flex;justify-content:flex-end;margin-top:-34px;padding-right:34px}
+#pdfDoc .d-title{position:relative;background:#fff;color:#3a9a2a;font-size:24px;font-weight:500;padding:4px 0 2px 26px}
+#pdfDoc .d-title::before{content:"";position:absolute;left:-22px;top:0;bottom:0;width:44px;background:#fff;transform:skewX(-42deg)}
+#pdfDoc .d-body{padding:0 34px}
+#pdfDoc .d-cust{margin:18px 0 14px}
+#pdfDoc .d-info{display:flex;background:#f2f5f2;border-radius:8px;padding:10px 6px 9px;margin-bottom:18px}
+#pdfDoc .d-info div{flex:1;padding:0 6px}
+#pdfDoc .d-info b{display:block;color:#5cb85c;font-weight:500;font-size:12px}
+#pdfDoc .d-tbl{border:1px solid #3a8f2a;border-radius:8px;overflow:hidden}
+#pdfDoc table{width:100%;min-width:0;border-collapse:collapse}
+#pdfDoc th{background:#3a8f2a;color:#fff;font-weight:500;font-size:12.5px;padding:9px 7px;text-align:right;border:0;white-space:nowrap}
+#pdfDoc th:first-child{text-align:left}
+#pdfDoc td{padding:9px 7px;border-top:1px solid #a9adc1;border-left:1px solid #a9adc1;text-align:right;vertical-align:top;white-space:nowrap}
+#pdfDoc td:first-child{border-left:0;text-align:left;white-space:normal;width:100%}
+#pdfDoc .d-prod{display:flex;align-items:center;gap:10px}
+#pdfDoc .d-prod img{width:42px;height:42px;object-fit:contain;flex:0 0 42px}
+#pdfDoc td.amt{background:#f1f2f5}
+#pdfDoc tr{page-break-inside:avoid}
+#pdfDoc .room-row td{background:#f6f8f6;font-weight:700;text-align:left;color:#3a8f2a}
+#pdfDoc .d-sums{display:flex;flex-direction:column;align-items:flex-end;margin-top:0}
+#pdfDoc .d-sums .s{display:flex;gap:18px;padding:5px 10px;font-size:12px;color:#444}
+#pdfDoc .d-total{display:flex;background:#3a8f2a;color:#fff;font-weight:700;border-radius:0 0 8px 8px;margin-top:0}
+#pdfDoc .d-total span{padding:8px 10px}
+#pdfDoc .d-total span+span{border-left:1px solid rgba(255,255,255,.35)}
+#pdfDoc .d-terms{margin-top:20px;white-space:pre-wrap;font-size:9px;line-height:1.7}
+#pdfDoc .d-note{margin-top:12px;white-space:pre-wrap;font-size:9px;color:#333}
+
+/* المرحلة 2 (ops.js): التركيبات، المشتريات، البيعات، المخزن، المنتجات */
+.tabs2{overflow-x:auto;scrollbar-width:none}
+.tabs2 a{flex:1 0 auto;padding:8px 10px;white-space:nowrap}
+.form input[type=time]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.counter b{font-size:17px;overflow:hidden;text-overflow:ellipsis}
+.pill.i-pending{background:var(--amber-soft);color:var(--amber)} .pill.i-in_progress{background:#e6eefb;color:var(--blue)}
+.pill.i-done{background:var(--lime);color:#000} .pill.i-cancelled{background:#eee;color:#777}
+.qline .btn.sm{align-self:center}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.photos figure{position:relative;margin:0;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--soft)}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos .ph{display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:var(--muted);text-align:center;padding:4px}
+.photos button{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;padding:0}
+.photos .hint{grid-column:1/-1;margin:0}
+.bar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--lime)}
+.prow{align-items:center}
+.prow img,.prow .ph{width:40px;height:40px;flex:0 0 40px;object-fit:contain;border-radius:6px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;background:var(--soft)}
+.prow .g{flex:1;min-width:0}
+.prow.off{opacity:.5}
+.pthumb{width:56px;height:56px;object-fit:contain;border-radius:8px;border:1px solid var(--line);display:block}
+.totals input[type=number]{width:90px}
+
+/* الداشبورد + كارت الفلوس */
+.dcard{cursor:pointer}
+.dcard .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.dcard .dh b{font-size:16px}
+.dcard .dh span{font-size:12px;color:var(--muted);white-space:nowrap}
+.dnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
+.dnums div{background:var(--soft);border-radius:8px;padding:7px 4px;text-align:center;min-width:0}
+.dnums b{display:block;font-family:"Archivo",var(--font);font-size:18px;direction:ltr;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dnums small{color:var(--muted);font-size:11.5px;line-height:1.3;display:block}
+.dnums .red b{color:var(--red)} .dnums .amber b{color:var(--amber)} .dnums .blue b{color:var(--blue)}
+.dfoot{margin:8px 0 0}
+.dcard.money{cursor:default;border-color:var(--lime-dark)}
+.dcard.money .qline:first-of-type{border-top:0}
