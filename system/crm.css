@@ -178,3 +178,21 @@ table.own td.n{font-family:"Archivo",var(--font);text-align:center}
 @keyframes rbspin{to{transform:rotate(360deg)}}
 .verbox{margin-top:18px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:12.5px;color:var(--muted);display:grid;gap:4px}
 .verbox .btn{justify-self:start;margin-top:4px}
+/* كارت المخزن في الرئيسية */
+.stockc{cursor:pointer}
+.stockc h3 small{float:left;font-size:12px;color:var(--muted);font-weight:400;margin-top:3px}
+.stockc .sub{font-size:12.5px;color:var(--muted);font-weight:700;margin:12px 0 4px}
+.stockc .sq{margin-top:10px}
+.stockc .sq input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}
+.stockc #stQr button,.stockc .mvs button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;text-align:right;padding:8px 2px;cursor:pointer}
+.stockc #stQr small,.stockc .mvs small{display:block;color:var(--muted);font-size:11.5px}
+.stockc #stQr b{font-family:"Archivo",var(--font);white-space:nowrap} .stockc #stQr b.zero{color:var(--red)}
+.cats{display:grid;gap:5px;margin-top:10px}
+.cat{display:grid;grid-template-columns:minmax(80px,32%) 1fr auto;align-items:center;gap:8px;font-size:13px}
+.cat small{color:var(--muted);font-size:11px;margin-inline-start:4px}
+.cat i{height:8px;background:var(--soft);border-radius:4px;overflow:hidden} .cat i b{display:block;height:100%;background:var(--lime)}
+.cat em{font-style:normal;font-family:"Archivo",var(--font);font-weight:700;min-width:28px;text-align:left}
+.tops{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tops button{display:flex;justify-content:space-between;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;cursor:pointer;min-width:0}
+.tops span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tops b{font-family:"Archivo",var(--font)}
+.mvs b.in{color:var(--lime-dark)} .mvs b.out{color:var(--red)}

@@ -26,16 +26,24 @@ viewDash = function () {
 async function drawDash() {
   const pTasks = rpc("sys_tasks_overview").catch(() => null);
   const pAct = me?.is_admin ? rpc("sys_team_activity", { p_range: actRange }).catch(() => null) : Promise.resolve(null);
+  const sco = coOf("inventory");
+  const pStock = sco ? Promise.all([rpc("sys_stock_overview", { p_company: sco }), rpc("sys_items_list", { p_company: sco, p_warehouse: null })]).catch(() => null) : Promise.resolve(null);
   await viewDashBeforeTeam();
-  const [o, a] = await Promise.all([pTasks, pAct]);
+  const [o, a, st] = await Promise.all([pTasks, pAct, pStock]);
   if (!here("dash") || !$("view").querySelector(".hello")) return;
   $("teamTop")?.remove();
   const box = document.createElement("div"); box.id = "teamTop";
-  box.innerHTML = tasksBlock(o) + (a ? activityBlock(a) : "");
+  box.innerHTML = tasksBlock(o) + (a ? activityBlock(a) : "") + (st ? stockBlock(st[0]) : "");
   // after the greeting (and after the person filter / notice of the newer dashboard, when there is one)
   const anchor = [...$("view").children].filter(el => el.matches(".hello, .dfilter, .warn")).pop();
   anchor.after(box);
   wireTeamTop(o);
+  if (st) {
+    wireStock(st[1]);
+    // the new card replaces the small stock summary of the dashboard underneath (no double «المخزن»)
+    [...$("view").children].filter(el => el.id !== "teamTop" && (el.matches('.dcard[data-go="stock"], .dline[data-k="stock"]')
+      || (el.matches(".dsec") && el.querySelector('[data-k="stock"]')))).forEach(el => el.remove());
+  }
 }
 
 function taskRow(t, team) {
@@ -93,6 +101,35 @@ function wireTeamTop(o) {
     try { await api.approve(b.dataset.no, false, n); toast("رجعت «شغال» للي عليه"); viewDash(); } catch (e) { toast(arErr(e)); } });
   top.querySelectorAll("[data-ar]").forEach(b => b.onclick = () => { actRange = b.dataset.ar; viewDash(); });
   top.querySelectorAll("[data-act]").forEach(b => b.onclick = () => { location.hash = "#activity/" + encodeURIComponent(b.dataset.act); });
+}
+
+// ---------------------------------------------------------------- كارت المخزن (inventory = view)
+const MV_LBL = { in: ["وارد", "+"], out: ["صادر", "−"], adjust: ["تسوية", "±"], transfer_out: ["تحويل", "⇄"], transfer_in: ["تحويل", "⇄"] };
+const mvRef = r => { const [k, x] = String(r || "").split(":"); return k === "purchase" ? "شراء " + x : k === "sale" ? "بيعة " + x : k === "install" ? "تركيب" : k === "count" ? "جرد" : ""; };
+const openItem = id => { location.hash = typeof viewItem === "function" ? "#item/" + id : "#stock"; };
+function stockBlock(s) {
+  const max = Math.max(1, ...s.by_category.map(c => Number(c.qty)));
+  return `<section class="dsec stockc" id="stockCard"><h3>📦 المخزن <small>افتح المخزن كله ←</small></h3>
+    <div class="tcs">${cnt(s.items, "صنف")}${cnt(money(s.qty), "قطعة")}${cnt(s.zero, "رصيده صفر", "amber")}${cnt(s.low, "تحت الحد الأدنى", "red")}</div>
+    <div class="sq"><input type="search" id="stQ" placeholder="🔍 اكتب اسم صنف وشوف رصيده" autocomplete="off"><div id="stQr"></div></div>
+    <div class="cats">${s.by_category.map(c => `<div class="cat"><span>${esc(c.category)}<small>${c.items} صنف</small></span>
+      <i><b style="width:${Math.max(2, Math.round(Number(c.qty) / max * 100))}%"></b></i><em>${money(c.qty)}</em></div>`).join("")}</div>
+    ${s.top.length ? `<div class="sub">أكتر 10 رصيد</div><div class="tops">${s.top.map(t => `<button type="button" data-it="${esc(t.id)}"><span dir="auto">${esc(t.name)}</span><b>${money(t.qty)}</b></button>`).join("")}</div>` : ""}
+    <div class="sub">آخر الحركات</div>${s.moves.length ? `<div class="mvs">${s.moves.map(m => { const [l, sg] = MV_LBL[m.kind] || [m.kind, ""];
+      return `<button type="button" data-it="${esc(m.item_id)}"><span><b class="${m.kind === "in" ? "in" : m.kind === "out" ? "out" : ""}">${sg}${money(Math.abs(m.qty))}</b> ${esc(l)} «${esc(m.item)}»
+        <small>${esc(whenShort(m.at))} · ${esc(m.by_name || "")}${mvRef(m.ref) ? " · " + esc(mvRef(m.ref)) : ""}${m.note ? " · " + esc(m.note) : ""}</small></span></button>`; }).join("")}</div>`
+      : `<p class="hint" style="margin:4px 0 0">مفيش حركات لسه غير الرصيد الافتتاحي</p>`}</section>`;
+}
+function wireStock(items) {
+  const card = $("stockCard"); if (!card) return;
+  card.addEventListener("click", e => { if (e.target.closest("input, #stQr, [data-it]")) return; stockQ = ""; location.hash = "#stock"; });
+  card.querySelectorAll("[data-it]").forEach(b => b.onclick = () => openItem(b.dataset.it));
+  $("stQ").oninput = () => { const q = $("stQ").value.trim().toLowerCase();
+    if (!q) { $("stQr").innerHTML = ""; return; }
+    const hits = items.filter(i => [i.name, i.code, i.category].some(x => String(x || "").toLowerCase().includes(q))).slice(0, 8);
+    $("stQr").innerHTML = hits.map(i => `<button type="button" data-it="${esc(i.id)}"><span dir="auto">${esc(i.name)}<small>${esc(i.category || "")}</small></span>
+      <b class="${Number(i.total_qty) ? "" : "zero"}">${money(i.total_qty)} ${esc(i.unit || "")}</b></button>`).join("") || `<p class="hint">مفيش صنف بالاسم ده</p>`;
+    $("stQr").querySelectorAll("[data-it]").forEach(b => b.onclick = () => openItem(b.dataset.it)); };
 }
 
 // ---------------------------------------------------------------- one person's full activity

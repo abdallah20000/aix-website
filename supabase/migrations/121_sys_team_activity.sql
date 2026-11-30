@@ -17,12 +17,14 @@
 --     المهام اللي اتقفلت، حركات المخزن — النهارده / الأسبوع / الشهر) + آخر 5 حاجات عملها؛ و sys_person_activity(p_email, p_range)
 --     = كل نشاطه. المصادر: sys_audit + follow_ups + interactions + leads + quotations + sys_moves + tasks (القديمة). قراية بس.
 --     حركات الرصيد الافتتاحي (STOCK30-11-2026) والاستيراد القديم مش بتتحسب.
+-- (4) sys_stock_overview(p_company): كارت المخزن في الرئيسية (inventory = view): الأصناف والقطع، التوزيع بالفئة، أكتر 10 رصيد، آخر الحركات.
 --
 -- مفيش ALTER / DROP لأي جدول قديم. مفيش أي داتا بتتكتب وقت الـ Run.
 --
 -- UNDO (يدوي بس):
 --   drop function if exists public.sys_tasks_overview(), public.sys_team_activity(text), public.sys_person_activity(text, text),
---     public.sys_person_feed(text, timestamptz, int), public.sys_range_start(text);
+--     public.sys_person_feed(text, timestamptz, int), public.sys_range_start(text),
+--     public.sys_stock_overview(text);
 --   (sys_task_get ترجع لنسختها لو شغّلت 116 تاني، وبعدها: alter table public.sys_tasks drop column if exists seen_at;)
 -- =====================================================================================
 
@@ -266,5 +268,35 @@ end;
 $$;
 revoke execute on function public.sys_person_activity(text, text) from public, anon;
 grant execute on function public.sys_person_activity(text, text) to authenticated;
+
+-- ---------- (4) كارت المخزن في الرئيسية ----------
+-- inventory = view (admins: always). Opening-stock moves are not shown in «آخر الحركات».
+create or replace function public.sys_stock_overview(p_company text default 'aix')
+returns json language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.sys_can(p_company, 'inventory', 'view') then raise exception 'not allowed'; end if;
+  return (with s as (
+      select i.id, i.name, i.unit, coalesce(nullif(btrim(i.category), ''), 'أخرى') as cat, i.min_qty,
+             (select coalesce(sum(st.qty), 0) from public.sys_stock st where st.item_id = i.id) as qty
+        from public.sys_items i where i.company = p_company and i.active
+    )
+    select json_build_object(
+      'company', p_company,
+      'items', (select count(*) from s), 'qty', (select coalesce(sum(qty), 0) from s),
+      'zero', (select count(*) from s where qty = 0),
+      'low', (select count(*) from s where min_qty is not null and qty <= min_qty),
+      'by_category', coalesce((select json_agg(json_build_object('category', c.cat, 'items', c.n, 'qty', c.q) order by c.q desc, c.cat)
+                                from (select cat, count(*) as n, sum(qty) as q from s group by cat) c), '[]'::json),
+      'top', coalesce((select json_agg(json_build_object('id', t.id, 'name', t.name, 'qty', t.qty, 'unit', t.unit) order by t.qty desc, t.name)
+                        from (select * from s where qty > 0 order by qty desc, name limit 10) t), '[]'::json),
+      'moves', coalesce((select json_agg(json_build_object('at', m.at, 'kind', m.kind, 'qty', m.qty, 'item_id', m.item_id, 'item', i.name,
+                          'ref', m.ref, 'note', m.note, 'by_name', public.sys_name_of(m.by_email)) order by m.at desc)
+                          from (select * from public.sys_moves m where m.company = p_company and coalesce(m.ref, '') not in ('STOCK30-11-2026','legacy-import')
+                                   and m.kind <> 'transfer_in' order by m.at desc limit 8) m
+                          join public.sys_items i on i.id = m.item_id), '[]'::json)));
+end;
+$$;
+revoke execute on function public.sys_stock_overview(text) from public, anon;
+grant execute on function public.sys_stock_overview(text) to authenticated;
 
 commit;
