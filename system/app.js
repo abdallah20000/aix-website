@@ -526,8 +526,9 @@ async function viewNotifications() {
 async function enablePush() {
   if (demo) return toast("في النسخة التجريبية الإشعارات بتبان هنا بس");
   try {
-    const r = await fetch(PUSH_FN).catch(() => null);
-    const j = r && r.ok ? await r.json().catch(() => ({})) : {};
+    let j = {};
+    try { const { data } = await sb.rpc("sys_push_public_key"); j = { publicKey: data }; } catch {}
+    if (!j.publicKey) { const r = await fetch(PUSH_FN).catch(() => null); j = r && r.ok ? await r.json().catch(() => ({})) : {}; }
     if (!j.publicKey) { $("pushHint").textContent = "إشعارات الموبايل لسه مش متظبطة على السيرفر (محتاج مفتاح من عبدالله). الإشعارات جوه التطبيق شغالة."; return; }
     if (await Notification.requestPermission() !== "granted") return toast("لازم توافق على الإشعارات من المتصفح");
     const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
