@@ -9,7 +9,7 @@ self.addEventListener("push", e => {
   const task = n.ref && n.ref.task;
   e.waitUntil(self.registration.showNotification(n.title || "نظام AIX", {
     body: n.body || "", icon: "icon-192.png", badge: "icon-192.png", dir: "rtl", lang: "ar",
-    tag: n.id || undefined, data: { url: task ? "./#task/" + task : "./#notifications" }
+    tag: n.id || undefined, data: { url: task ? "./#task/" + task : n.ref && n.ref.route ? "./#" + n.ref.route : "./#notifications" }
   }));
 });
 
