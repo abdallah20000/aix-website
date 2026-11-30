@@ -15,9 +15,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<link rel="stylesheet" href="crm.css?v=3">
-<script src="crm.js?v=2" defer></script>
-<script src="ops.js?v=2" defer></script>
+<link rel="stylesheet" href="crm.css?v=2026-12-02.2">
+<script src="crm.js?v=2026-12-02.2" defer></script>
+<script src="ops.js?v=2026-12-02.2" defer></script>
+<script src="phase3.js?v=2026-12-02.2" defer></script>
+<script src="team.js?v=2026-12-02.2" defer></script>
+<script src="ai.js?v=2026-12-02.2" defer></script>
+<script src="refresh.js?v=2026-12-02.2" defer></script>
+<script>window.SYS_VERSION = "2026-12-02.2"; // keep equal to version.json and the ?v= above</script>
 <style>
 :root{
   --ink:#000; --paper:#fff; --line:#e3e3e3; --soft:#f5f5f5; --muted:#6f6f6f; --graphite:#2a2a2a;
@@ -202,11 +207,14 @@ table.perm select{padding:4px;border:1px solid var(--line);border-radius:6px;bac
   <header>
     <a href="#dash" aria-label="الرئيسية"><img src="../logo.png" alt="AIX"></a>
     <div class="who">
+      <button class="bell" id="refreshBtn" aria-label="تحديث" title="تحديث">⟳</button>
       <button class="bell" id="bellBtn" aria-label="الإشعارات">🔔<b id="bellCount" class="hidden">0</b></button>
       <span id="whoName"></span>
       <button class="ghost" id="logoutBtn">خروج</button>
     </div>
   </header>
+  <div id="updBar" class="hidden">فيه نسخة أحدث من السيستم <button id="updBtn">حدّث الصفحة</button></div>
+  <div id="ptr" aria-hidden="true">⟳</div>
   <main id="view"></main>
   <button class="fab hidden" id="fab" aria-label="مهمة جديدة">+</button>
   <nav class="bottom" id="nav">
@@ -220,6 +228,6 @@ table.perm select{padding:4px;border:1px solid var(--line);border-radius:6px;bac
 </div>
 <div id="sheet"></div>
 <div id="toast" class="hidden" role="status"></div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=2026-12-02.2"></script>
 </body>
 </html>
