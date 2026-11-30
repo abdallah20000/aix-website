@@ -43,19 +43,20 @@ async function drawDash() {
   startStage();
   try { if (localStorage.getItem(homeKey("fin"))) window.pendingBal = rpc("sys_balances_get").catch(() => null); } catch { /* no storage */ }
   const pTasks = rpc("sys_tasks_overview").catch(() => null);
+  const pAgenda = typeof agendaBlock === "function" ? rpc("sys_my_agenda", { p_who: (typeof dashWho !== "undefined" && dashWho) || null }).catch(() => null) : Promise.resolve(null);
   const pAct = me?.is_admin ? rpc("sys_team_activity", { p_range: actRange }).catch(() => null) : Promise.resolve(null);
   const sco = coOf("inventory");
   const pStock = sco ? rpc("sys_stock_overview", { p_company: sco }).then(s => [s, sco]).catch(() => null) : Promise.resolve(null);
   try { await viewDashBeforeTeam(); } finally { if (!here("dash")) endStage(); }
-  const [o, a, st] = await Promise.all([pTasks, pAct, pStock]);
+  const [o, a, st, ag] = await Promise.all([pTasks, pAct, pStock, pAgenda]);
   if (!here("dash") || !$("view").querySelector(".hello")) { endStage(); return; }
   $("teamTop")?.remove();
   const box = document.createElement("div"); box.id = "teamTop";
-  box.innerHTML = tasksBlock(o) + (a ? activityBlock(a) : "") + (st ? stockBlock(st[0]) : "");
+  box.innerHTML = tasksBlock(o, ag) + (a ? activityBlock(a) : "") + (st ? stockBlock(st[0]) : "");
   // after the greeting (and after the person filter / notice of the newer dashboard, when there is one)
   const anchor = [...$("view").children].filter(el => el.matches(".hello, .dfilter, .warn")).pop();
   anchor.after(box);
-  wireTeamTop(o);
+  wireTeamTop(o); if (ag) wireAgenda(box, () => viewDash());
   endStage(); setTimeout(saveHome, 1500);
   if (st) {
     wireStock(st[1]);
@@ -75,10 +76,11 @@ const listWithMore = (rows, team, id) => rows.length ? `<div class="tlist" id="$
   ${rows.length > 6 ? `<div class="more-rows hidden">${rows.slice(6).map(t => taskRow(t, team)).join("")}</div><button type="button" class="link" data-more="${id}">كل القايمة (${rows.length}) ↓</button>` : ""}</div>` : "";
 const cnt = (n, l, c, k) => `<button type="button" class="tc ${Number(n) ? c || "" : ""}" ${k ? `data-tf="${k}"` : ""}><b>${n}</b><small>${l}</small></button>`;
 
-function tasksBlock(o) {
+function tasksBlock(o, ag) {
   const canGive = taskCompanies().length > 0;
   let h = typeof openCapture === "function" ? `<div class="capbar"><button type="button" class="cap" data-cap="voice"><span>🎤</span><b>سجّل بالصوت</b></button>
     <button type="button" class="cap" data-cap="photo"><span>📷</span><b>صورة</b></button></div>` : "";
+  if (ag && typeof agendaBlock === "function") h += agendaBlock(ag);   // «جدولي» comes first, right under the two buttons
   h += canGive ? `<button class="btn lime give" id="giveTask">＋ مهمة لشخص</button>` : "";
   if (!o) return h;
   if (o.to_approve.length) h += `<section class="dsec appr"><h3>⏳ مستنية موافقتك <span class="badge">${o.to_approve.length}</span></h3>
