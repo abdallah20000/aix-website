@@ -106,7 +106,7 @@ plusItems = function () {
   if (salesLevel() >= 2) items.push(["👤", "عميل", () => openLeadForm()], ["🧾", "عرض سعر", pickLeadForQuote], ["💰", "بيعة", pickQuoteForSale]);
   if (modCos("purchasing", 2).length) items.push(["🛒", "شراء", () => { location.hash = "#pnew"; }]);
   if (instLevel() >= 2) items.push(["🔧", "تركيب", () => openInstForm()]);
-  if (taskCompanies().length) items.push(["☑", "مهمة", () => openTaskForm()]);
+  if (taskCompanies().length) items.push(["☑", "مهمة لشخص", () => openTaskForm(undefined, true)]);
   if (modCos("inventory", 2).length) items.push(["📦", "صنف مخزن", () => openItemForm()]);
   return items;
 };
