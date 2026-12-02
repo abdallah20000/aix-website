@@ -533,9 +533,6 @@ function pdfSheet(file) {
   $("pdfClose").onclick = closeSheet;
   setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
 }
-// trace each PDF step to the server (sys_client_log, SQL 129) so a failure on someone's phone can be read by the admin
-const pdfTrace = (step, msg, extra) => { try { rpc("sys_client_log_add", { p_step: "pdf." + step, p_msg: msg ? String(msg).slice(0, 1000) : null,
-  p_ua: navigator.userAgent, p_extra: Object.assign({ quote: Q && Q.number, standalone: !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches) }, extra || {}) }).catch(() => {}); } catch { /* never block the PDF */ } };
 // عبدالله: مفيش PDF غير لما اسم العميل وبياناته يتكتبوا الأول (اسم حقيقي فيه حروف، ورقم تليفون العميل)
 function clientReady() {
   readHead();
@@ -547,7 +544,7 @@ function clientReady() {
 }
 let pendingFile = null;
 async function makePdf() {
-  const btn = $("qPdf"); pdfTrace("click", null, { id: Q && Q.id, dirty: qDirty, status: Q && Q.status, pending: !!pendingFile });
+  const btn = $("qPdf");
   if (pendingFile) { await shareOrDownload(pendingFile); pendingFile = null; btn.textContent = "📄 PDF وابعته"; return; }
   if (!clientReady()) return;
   if (Q.can_edit && (qDirty || !Q.id)) { if (!await saveQuote()) return; }
@@ -555,12 +552,11 @@ async function makePdf() {
     toast(Q.discount_status === "pending" ? "لسه مستني موافقة على الخصم" : "الخصم أكتر من 20% ومحتاج موافقة — اضغط «احفظ واطلب موافقة»"); renderQuote(); return;
   }
   const b = $("qPdf"); b.disabled = true; b.textContent = "بيجهز الـ PDF…";
-  pdfTrace("start");
   try {
-    await loadScript(HTML2PDF_URL); pdfTrace("lib", null, { ok: !!window.html2pdf });
+    await loadScript(HTML2PDF_URL);
     const el = buildPdf(), filename = `${Q.number}.pdf`, back = window.scrollY;
     window.scrollTo(0, 0);
-    const blob = await html2pdf().set({ margin: [16, 0, 42, 0], filename, image: { type: "jpeg", quality: 0.95 },
+    let blob; try { blob = await html2pdf().set({ margin: [16, 0, 42, 0], filename, image: { type: "jpeg", quality: 0.95 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0 },
       jsPDF: { unit: "pt", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"] } })
       .from(el).toPdf().get("pdf").then(pdf => {
@@ -568,13 +564,12 @@ async function makePdf() {
         for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setDrawColor(40); pdf.setLineWidth(0.7); pdf.line(25, H - 32, W - 25, H - 32);
           pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(30); pdf.text(COMPANY.tagline, 25, H - 18);
           pdf.setTextColor(110); pdf.text(`Page ${i} / ${n}`, W - 25, H - 18, { align: "right" }); }
-      }).outputPdf("blob").finally(() => window.scrollTo(0, back));
-    pdfTrace("built", null, { size: blob && blob.size });
+      }).outputPdf("blob"); } finally { window.scrollTo(0, back); } // no .finally() on the html2pdf Worker: on some Android phones it throws «n.resolve is not a function»
     const file = new File([blob], filename, { type: "application/pdf" });
     if (Q.status === "draft") { try { Q.status = await rpc("sys_crm_quote_set_status", { p_id: Q.id, p_status: "sent" }); } catch (e) { toast(crmErr(e)); } }
-    const r = await shareOrDownload(file); pdfTrace("done", r);
+    const r = await shareOrDownload(file);
     if (r === "shared" && Q.status === "sent" && Q.can_edit && !crm.is_admin) viewQuote(Q.id);
-  } catch (e) { pdfTrace("error", (e && (e.stack || e.message)) || String(e)); toast("مقدرتش أعمل الـ PDF: " + String(e && e.message || e).slice(0, 80) + " — جرّب تاني"); console.error(e); }
+  } catch (e) { toast("مقدرتش أعمل الـ PDF: " + String(e && e.message || e).slice(0, 80) + " — جرّب تاني"); console.error(e); }
   finally { const nb = $("qPdf"); if (nb) { nb.disabled = false; if (!pendingFile) nb.textContent = "📄 PDF وابعته"; } }
 }
 
