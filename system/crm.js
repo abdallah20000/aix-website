@@ -550,7 +550,7 @@ async function makePdf() {
     await loadScript(HTML2PDF_URL); pdfTrace("lib", null, { ok: !!window.html2pdf });
     const el = buildPdf(), filename = `${Q.number}.pdf`, back = window.scrollY;
     window.scrollTo(0, 0);
-    const blob = await html2pdf().set({ margin: [16, 0, 42, 0], filename, image: { type: "jpeg", quality: 0.95 },
+    let blob; try { blob = await html2pdf().set({ margin: [16, 0, 42, 0], filename, image: { type: "jpeg", quality: 0.95 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0 },
       jsPDF: { unit: "pt", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"] } })
       .from(el).toPdf().get("pdf").then(pdf => {
@@ -558,7 +558,7 @@ async function makePdf() {
         for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setDrawColor(40); pdf.setLineWidth(0.7); pdf.line(25, H - 32, W - 25, H - 32);
           pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(30); pdf.text(COMPANY.tagline, 25, H - 18);
           pdf.setTextColor(110); pdf.text(`Page ${i} / ${n}`, W - 25, H - 18, { align: "right" }); }
-      }).outputPdf("blob").finally(() => window.scrollTo(0, back));
+      }).outputPdf("blob"); } finally { window.scrollTo(0, back); } // no .finally() on the html2pdf Worker: on some phones it throws «n.resolve is not a function»
     pdfTrace("built", null, { size: blob && blob.size });
     const file = new File([blob], filename, { type: "application/pdf" });
     if (Q.status === "draft") { try { Q.status = await rpc("sys_crm_quote_set_status", { p_id: Q.id, p_status: "sent" }); } catch (e) { toast(crmErr(e)); } }
