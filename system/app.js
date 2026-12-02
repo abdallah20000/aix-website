@@ -6,7 +6,7 @@
 
 const SUPABASE_URL = "https://xenrnhgxwhujyvtpwmsk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_PWiz7ybQJDngH5Ox3vkx6g_GuCQnQ1R"; // public (publishable) key, same as crm.html
-const PUSH_FN = "/.netlify/functions/sys-push";
+const PUSH_FN = "/api/sys-push"; // Cloudflare Pages Function (functions/api/sys-push.js)
 const TZ = "Africa/Cairo";
 
 const $ = id => document.getElementById(id);
