@@ -31,7 +31,7 @@ const HTML2PDF_CDN = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/
 
 Object.assign(ERRORS, {
   "duplicate phone": "الموبايل ده متسجّل قبل كده لعميل تاني", "won needs an accepted quotation": "مينفعش «اتقفل ✓» من غير عرض سعر «اتقبل» — البيعة ما تتحسبش من غير عميل + عرض سعر",
-  "name required": "اكتب اسم العميل", "phone required": "اكتب موبايل صحيح", "note required": "اكتب اللي حصل",
+  "name required": "اكتب اسم العميل", "phone required": "اكتب موبايل صحيح أو يوزر الواتساب", "note required": "اكتب اللي حصل",
   "discount not allowed": "الخصم المسموح 0/10/20/30/40% بس", "discount needs approval": "الخصم أكتر من 20% ومحتاج موافقة الأول",
   "quote is locked": "العرض اتبعت ومينفعش يتعدّل — اعمل نسخة جديدة", "add at least one line": "ضيف بند واحد على الأقل",
   "qty must be more than zero": "العدد لازم يكون أكبر من صفر", "a quotation needs a client": "عرض السعر لازم يكون على عميل",
@@ -118,7 +118,7 @@ async function viewClients(tab) {
       res.rows.map(l => { const late = l.next_follow_up && l.next_follow_up <= t && !["won", "lost"].includes(l.status);
         return `<article class="card lead ${l.unassigned ? "unassigned" : ""}" data-lead="${esc(l.id)}">
           <div class="top"><h3>${esc(l.name)}${l.client_type === "dealer" ? ` <span class="tag">ديلر</span>` : ""}</h3><span class="pill s-${esc(l.status)}">${esc(lbl(L_STATUS, l.status))}</span></div>
-          <div class="meta"><span class="ltr">${esc(l.phone)}</span>${l.area ? `<span>${esc(l.area)}</span>` : ""}
+          <div class="meta"><span class="ltr">${esc(l.phone || (l.wa_user ? "@" + l.wa_user : ""))}</span>${l.area ? `<span>${esc(l.area)}</span>` : ""}
             ${l.next_follow_up && !["won", "lost"].includes(l.status) ? `<span class="${late ? "late" : ""}">متابعة: ${fmtDay(l.next_follow_up)}${l.next_follow_up < t ? " · متأخر" : ""}</span>` : ""}
             <span>🧾 ${l.quote_count}${l.accepted_total ? ` · مقبول ${money(l.accepted_total)}` : ""}</span>
             ${lv === 9 ? `<span>${l.unassigned ? "مش متوزّع" : esc(l.owner_name || "")}</span>` : ""}
@@ -174,9 +174,9 @@ async function viewLead(id) {
     <div class="tabs2"><a href="#clients">← العملاء</a></div>
     <div class="card">
       <div class="lead"><div class="top"><h2 style="margin:0">${esc(l.name)}</h2><span class="pill s-${esc(l.status)}">${esc(lbl(L_STATUS, l.status))}</span></div></div>
-      <div class="quick"><a href="tel:${esc(l.phone)}">☎ اتصال</a><a href="${waLink(l.phone)}" target="_blank" rel="noopener">✆ واتساب</a>
+      <div class="quick">${l.phone ? `<a href="tel:${esc(l.phone)}">☎ اتصال</a><a href="${waLink(l.phone)}" target="_blank" rel="noopener">✆ واتساب</a>` : ""}
         ${d.can_edit ? `<button id="lEdit">✎ تعديل</button>` : ""}</div>
-      <dl class="kv"><dt>الموبايل</dt><dd class="ltr">${esc(l.phone)}</dd>
+      <dl class="kv"><dt>الموبايل</dt><dd class="ltr">${esc(l.phone || "—")}</dd>${l.wa_user ? `<dt>يوزر الواتساب</dt><dd class="ltr">@${esc(l.wa_user)}</dd>` : ""}
         ${l.area ? `<dt>المنطقة</dt><dd>${esc(l.area)}</dd>` : ""}
         <dt>جه منين</dt><dd>${esc(lbl(L_SOURCE, l.source))}</dd>
         <dt>النوع</dt><dd>${l.client_type === "dealer" ? "ديلر" : "عميل نهائي"}</dd>
@@ -232,7 +232,8 @@ function openLeadForm(l) {
   sheet(`<h2>${l ? "تعديل عميل" : "عميل جديد"}</h2>
     <form class="form" id="lf">
       <label for="lfName">الاسم *</label><input type="text" id="lfName" required maxlength="120" value="${esc(l?.name || "")}">
-      <label for="lfPhone">الموبايل *</label><input type="tel" id="lfPhone" required class="ltr" inputmode="tel" value="${esc(l?.phone || "")}">
+      <label for="lfPhone">الموبايل</label><input type="tel" id="lfPhone" class="ltr" inputmode="tel" value="${esc(l?.phone || "")}">
+      <label for="lfWa">أو يوزر الواتساب (لو مفيش رقم)</label><input type="text" id="lfWa" class="ltr" placeholder="@username" autocapitalize="off" value="${esc(l?.wa_user ? "@" + l.wa_user : "")}">
       <label>جه منين</label><div class="row" id="lfSrc">${L_SOURCE.map(([v, t]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${(l?.source || "") === v}">${t}</button>`).join("")}</div>
       <div class="grid2"><div><label for="lfArea">المنطقة / الكمبوند</label><input type="text" id="lfArea" value="${esc(l?.area || "")}"></div>
         <div><label for="lfType">النوع</label><select id="lfType">${opts([["end_customer", "عميل نهائي"], ["dealer", "ديلر"]], l?.client_type || "end_customer")}</select></div>
@@ -248,8 +249,10 @@ function openLeadForm(l) {
   $("lfCancel").onclick = closeSheet;
   setTimeout(() => $("lfName").focus(), 50);
   $("lf").onsubmit = async e => {
-    e.preventDefault(); $("lfSave").disabled = true;
-    const data = { name: $("lfName").value, phone: $("lfPhone").value, area: $("lfArea").value, client_type: $("lfType").value,
+    e.preventDefault();
+    if ($("lfPhone").value.replace(/\D/g, "").length < 8 && $("lfWa").value.replace(/^@+|\s+/g, "").length < 3) { toast("اكتب الموبايل أو يوزر الواتساب"); $("lfPhone").focus(); return; }
+    $("lfSave").disabled = true;
+    const data = { name: $("lfName").value, phone: $("lfPhone").value, wa_user: $("lfWa").value, area: $("lfArea").value, client_type: $("lfType").value,
       budget: $("lfBudget").value || null, next_follow_up: $("lfNext").value || null, notes: $("lfNotes").value };
     if (src) data.source = src;
     if (l) data.status = $("lfSt").value;
@@ -304,7 +307,7 @@ async function viewQuote(id, leadId) {
       qDirty = false;
     } else {
       const d = await rpc("sys_crm_lead_get", { p_id: leadId }), l = d.lead, t = todayISO();
-      Q = { id: null, number: null, lead: { id: leadId, name: l.name, phone: l.phone, client_type: l.client_type }, lead_id: leadId, status: "draft",
+      Q = { id: null, number: null, lead: { id: leadId, name: l.name, phone: l.phone, wa_user: l.wa_user, client_type: l.client_type }, lead_id: leadId, status: "draft",
         can_edit: salesLevel() >= 2, can_review: salesLevel() >= 3, discount_status: "none",
         head: { client_name: l.name, client_type: l.client_type === "dealer" ? "dealer" : "end_customer", quote_date: t, valid_until: addDaysISO(t, 7),
                 notes: "", terms: DEFAULT_TERMS, install_pct: 0, discount_pct: 0 }, items: [] };
@@ -533,13 +536,13 @@ function pdfSheet(file) {
   $("pdfClose").onclick = closeSheet;
   setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
 }
-// عبدالله: مفيش PDF غير لما اسم العميل وبياناته يتكتبوا الأول (اسم حقيقي فيه حروف، ورقم تليفون العميل)
+// عبدالله: مفيش PDF غير لما اسم العميل وبياناته يتكتبوا الأول (اسم حقيقي فيه حروف، ورقم تليفون العميل أو يوزر الواتساب)
 function clientReady() {
   readHead();
   const name = String(Q.head?.client_name || "").trim(), phone = String(Q.lead?.phone || "").replace(/\D/g, "");
   const badName = name.length < 3 || !/[A-Za-z\u0600-\u06FF]/.test(name);
   if (badName) { toast("اكتب اسم العميل الحقيقي الأول (مش رقم) — وبعدين اعمل الـ PDF"); $("hName")?.focus(); return false; }
-  if (phone.length < 10) { toast("بيانات العميل ناقصة: رقم تليفونه مش متسجّل. كمّلها من صفحة العميل الأول"); return false; }
+  if (phone.length < 10 && String(Q.lead?.wa_user || "").length < 3) { toast("بيانات العميل ناقصة: لا رقم تليفون ولا يوزر واتساب. كمّلها من صفحة العميل الأول"); return false; }
   return true;
 }
 let pendingFile = null;

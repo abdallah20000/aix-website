@@ -154,7 +154,8 @@ async function capClient(d, c) {
       <label for="ccD">المتابعة الجاية</label><input type="date" id="ccD" value="${esc(next)}">
       <div class="actions"><button class="btn lime" id="ccS">سجّل المتابعة</button></div></form>
     <form class="form" id="ccNew" ${rows.length ? "hidden" : ""}><label for="cnName">الاسم *</label><input type="text" id="cnName" required value="${esc(d.name || "")}">
-      <label for="cnPhone">الموبايل *</label><input type="tel" id="cnPhone" required class="ltr" value="${esc(d.phone || "")}">
+      <label for="cnPhone">الموبايل</label><input type="tel" id="cnPhone" class="ltr" value="${esc(d.phone || "")}">
+      <label for="cnWa">أو يوزر الواتساب (لو مفيش رقم)</label><input type="text" id="cnWa" class="ltr" placeholder="@username" autocapitalize="off">
       <label for="cnArea">المنطقة</label><input type="text" id="cnArea" value="${esc(d.area || "")}">
       <label for="cnNote">ملاحظات</label><textarea id="cnNote">${esc(d.note || "")}</textarea>
       <label for="cnNext">المتابعة الجاية</label><input type="date" id="cnNext" value="${esc(next || today)}">
@@ -166,8 +167,10 @@ async function capClient(d, c) {
     $("ccS").disabled = true;
     try { await rpc("sys_crm_follow_up", { p_lead: lead.id, p_note: $("ccN").value, p_status: null, p_next: $("ccD").value || null }); closeSheet(); toast(`المتابعة على «${lead.name}» اتسجّلت ✓`); }
     catch (err) { toast(crmErr(err)); $("ccS").disabled = false; } };
-  $("ccNew").onsubmit = async e => { e.preventDefault(); $("cnS").disabled = true;
-    try { const id = await rpc("sys_crm_lead_save", { p_id: null, p_data: { name: $("cnName").value, phone: $("cnPhone").value, area: $("cnArea").value,
+  $("ccNew").onsubmit = async e => { e.preventDefault();
+    if ($("cnPhone").value.replace(/\D/g, "").length < 8 && $("cnWa").value.replace(/^@+|\s+/g, "").length < 3) { toast("اكتب الموبايل أو يوزر الواتساب"); return; }
+    $("cnS").disabled = true;
+    try { const id = await rpc("sys_crm_lead_save", { p_id: null, p_data: { name: $("cnName").value, phone: $("cnPhone").value, wa_user: $("cnWa").value, area: $("cnArea").value,
         notes: $("cnNote").value, next_follow_up: $("cnNext").value || null, source: "other" } });
       closeSheet(); toast("العميل اتضاف ✓"); location.hash = "#lead/" + id; }
     catch (err) { toast(crmErr(err)); $("cnS").disabled = false; } };
