@@ -26,7 +26,8 @@ const DEFAULT_TERMS = ["The quoted price includes installation and configuration
   "Warranty : 5 Years", "Thank you for your business!"].join("\n");
 const COMPANY = { tagline: "aix , Automated Intelligence eXperience", email: "aix.s.egypt@gmail.com", phone: "+20 114 409 4440",
   address: ["6th october", "Giza", "Egypt"], contact: "aix" };
-const HTML2PDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+const HTML2PDF_URL = "vendor/html2pdf.bundle.min.js"; // local copy: no CDN dependency on phones
+const HTML2PDF_CDN = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
 
 Object.assign(ERRORS, {
   "duplicate phone": "الموبايل ده متسجّل قبل كده لعميل تاني", "won needs an accepted quotation": "مينفعش «اتقفل ✓» من غير عرض سعر «اتقبل» — البيعة ما تتحسبش من غير عميل + عرض سعر",
@@ -404,7 +405,7 @@ function wireQuote() {
     catch (e) { toast(crmErr(e)); } });
   if ($("qCopy")) $("qCopy").onclick = () => { readHead(); copyFrom = { lead_id: Q.lead_id, items: Q.items.map(({ image_url, ...i }) => i), head: { ...Q.head } };
     location.hash = "#qnew/" + Q.lead_id; };
-  $("qPdf").onclick = makePdf;
+  $("qPdf").onclick = makePdf; loadScript(HTML2PDF_URL).catch(() => {});
 }
 async function review(action) {
   let note = null;
@@ -476,8 +477,9 @@ function openPicker() {
 
 // ---------- PDF (same template and method as crm.html: html2pdf in the browser) ----------
 function loadScript(src) {
-  return new Promise((ok, fail) => { if (window.html2pdf) return ok();
-    const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => fail(new Error("load " + src)); document.head.appendChild(s); });
+  const one = u => new Promise((ok, fail) => { if (window.html2pdf) return ok();
+    const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = () => fail(new Error("load " + u)); document.head.appendChild(s); });
+  return one(src).catch(() => src === HTML2PDF_URL ? one(HTML2PDF_CDN) : Promise.reject(new Error("load " + src)));
 }
 function keepArabicSpaces(root) { // html2canvas drops spaces between Arabic words; join them with no-break runs
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
@@ -517,16 +519,24 @@ async function shareOrDownload(file) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: file.name }); return "shared"; }
     catch (e) { if (e.name === "AbortError") return "cancelled"; }
-    return "needs-tap";
   }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  return "downloaded";
+  pdfSheet(file); return "sheet";
+}
+// always-works fallback: a sheet with a real link the person taps (phones block auto-download / share after a wait)
+function pdfSheet(file) {
+  const url = URL.createObjectURL(file), canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  sheet(`<h2>الـ PDF جاهز ✓</h2><p class="hint">${esc(file.name)}</p><div class="actions" style="flex-direction:column;gap:8px">
+    ${canShare ? `<button class="btn lime" id="pdfShare">📤 ابعته (واتساب…)</button>` : ""}
+    <a class="btn" id="pdfOpen" href="${url}" download="${esc(file.name)}" target="_blank" rel="noopener">⬇️ افتح / نزّل الـ PDF</a>
+    <button class="btn line" id="pdfClose">قفل</button></div>`);
+  if ($("pdfShare")) $("pdfShare").onclick = async () => { try { await navigator.share({ files: [file], title: file.name }); closeSheet(); } catch (e) { if (e.name !== "AbortError") toast("المشاركة ما اشتغلتش — دوس «افتح / نزّل»"); } };
+  $("pdfClose").onclick = closeSheet;
+  setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
 }
 let pendingFile = null;
 async function makePdf() {
   const btn = $("qPdf");
-  if (pendingFile) { const r = await shareOrDownload(pendingFile); if (r !== "needs-tap") { pendingFile = null; btn.textContent = "📄 PDF وابعته"; } return; }
+  if (pendingFile) { await shareOrDownload(pendingFile); pendingFile = null; btn.textContent = "📄 PDF وابعته"; return; }
   if (Q.can_edit && (qDirty || !Q.id)) { if (!await saveQuote()) return; }
   if (Q.status === "draft" && calc().need && Q.discount_status !== "approved") {
     toast(Q.discount_status === "pending" ? "لسه مستني موافقة على الخصم" : "الخصم أكتر من 20% ومحتاج موافقة — اضغط «احفظ واطلب موافقة»"); renderQuote(); return;
@@ -548,10 +558,8 @@ async function makePdf() {
     const file = new File([blob], filename, { type: "application/pdf" });
     if (Q.status === "draft") { try { Q.status = await rpc("sys_crm_quote_set_status", { p_id: Q.id, p_status: "sent" }); } catch (e) { toast(crmErr(e)); } }
     const r = await shareOrDownload(file);
-    const nb = $("qPdf");
-    if (r === "needs-tap") { pendingFile = file; if (nb) nb.textContent = "📤 اضغط عشان تبعته"; }
-    else { if (r === "downloaded") toast("الـ PDF اتنزل ✓"); if (Q.status === "sent" && Q.can_edit && !crm.is_admin) viewQuote(Q.id); }
-  } catch (e) { toast("مقدرتش أعمل الـ PDF — جرّب تاني"); console.error(e); }
+    if (r === "shared" && Q.status === "sent" && Q.can_edit && !crm.is_admin) viewQuote(Q.id);
+  } catch (e) { toast("مقدرتش أعمل الـ PDF: " + String(e && e.message || e).slice(0, 80) + " — جرّب تاني"); console.error(e); }
   finally { const nb = $("qPdf"); if (nb) { nb.disabled = false; if (!pendingFile) nb.textContent = "📄 PDF وابعته"; } }
 }
 
