@@ -536,10 +536,20 @@ function pdfSheet(file) {
 // trace each PDF step to the server (sys_client_log, SQL 129) so a failure on someone's phone can be read by the admin
 const pdfTrace = (step, msg, extra) => { try { rpc("sys_client_log_add", { p_step: "pdf." + step, p_msg: msg ? String(msg).slice(0, 1000) : null,
   p_ua: navigator.userAgent, p_extra: Object.assign({ quote: Q && Q.number, standalone: !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches) }, extra || {}) }).catch(() => {}); } catch { /* never block the PDF */ } };
+// عبدالله: مفيش PDF غير لما اسم العميل وبياناته يتكتبوا الأول (اسم حقيقي فيه حروف، ورقم تليفون العميل)
+function clientReady() {
+  readHead();
+  const name = String(Q.head?.client_name || "").trim(), phone = String(Q.lead?.phone || "").replace(/\D/g, "");
+  const badName = name.length < 3 || !/[A-Za-z\u0600-\u06FF]/.test(name);
+  if (badName) { toast("اكتب اسم العميل الحقيقي الأول (مش رقم) — وبعدين اعمل الـ PDF"); $("hName")?.focus(); return false; }
+  if (phone.length < 10) { toast("بيانات العميل ناقصة: رقم تليفونه مش متسجّل. كمّلها من صفحة العميل الأول"); return false; }
+  return true;
+}
 let pendingFile = null;
 async function makePdf() {
   const btn = $("qPdf"); pdfTrace("click", null, { id: Q && Q.id, dirty: qDirty, status: Q && Q.status, pending: !!pendingFile });
   if (pendingFile) { await shareOrDownload(pendingFile); pendingFile = null; btn.textContent = "📄 PDF وابعته"; return; }
+  if (!clientReady()) return;
   if (Q.can_edit && (qDirty || !Q.id)) { if (!await saveQuote()) return; }
   if (Q.status === "draft" && calc().need && Q.discount_status !== "approved") {
     toast(Q.discount_status === "pending" ? "لسه مستني موافقة على الخصم" : "الخصم أكتر من 20% ومحتاج موافقة — اضغط «احفظ واطلب موافقة»"); renderQuote(); return;
