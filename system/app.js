@@ -288,8 +288,13 @@ async function refreshBell() {
   try { const n = await api.notifications(); unread = n.filter(x => !x.read_at).length; } catch { unread = 0; }
   $("bellCount").textContent = unread; $("bellCount").classList.toggle("hidden", !unread);
 }
-function sheet(html) { $("sheet").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
-  $("sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") closeSheet(); }); }
+// Every sheet gets a sticky ✕ at the top. It does exactly what the sheet's own «إلغاء» / «قفل» button does (it clicks it,
+// so any extra clean-up that button has runs too); a sheet without one closes as a tap on the backdrop does.
+function sheet(html) { $("sheet").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true"><div class="sheet-x"><button type="button" id="sheetX" aria-label="قفل" title="قفل">✕</button></div>${html}</div></div>`;
+  $("sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") closeSheet(); });
+  $("sheetX").onclick = () => {
+    const c = [...document.querySelectorAll("#sheet .sheet button.btn.line")].filter(b => ["إلغاء", "قفل"].includes(b.textContent.trim())).pop();
+    if (c) c.click(); else $("sheetBg").click(); }; }
 const closeSheet = () => { $("sheet").innerHTML = ""; };
 function ask(title, placeholder) { return new Promise(res => {
   sheet(`<h2>${esc(title)}</h2><div class="form"><textarea id="askIn" placeholder="${esc(placeholder || "")}"></textarea></div>
