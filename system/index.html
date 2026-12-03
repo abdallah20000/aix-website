@@ -17,19 +17,19 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Archivo:wght@500;700&display=swap"></noscript>
 <!-- all scripts are deferred: they download together and run in this order once the page is parsed -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
-<script src="app.js?v=2026-12-05.6" defer></script>
-<link rel="stylesheet" href="crm.css?v=2026-12-05.6">
-<script src="crm.js?v=2026-12-05.6" defer></script>
-<script src="ops.js?v=2026-12-05.6" defer></script>
-<script src="phase3.js?v=2026-12-05.6" defer></script>
-<script src="team.js?v=2026-12-05.6" defer></script>
-<script src="ai.js?v=2026-12-05.6" defer></script>
-<script src="capture.js?v=2026-12-05.6" defer></script>
-<script src="imports.js?v=2026-12-05.6" defer></script>
-<script src="agenda.js?v=2026-12-05.6" defer></script>
-<script src="schedule.js?v=2026-12-05.6" defer></script>
-<script src="refresh.js?v=2026-12-05.6" defer></script>
-<script>window.SYS_VERSION = "2026-12-05.6"; // keep equal to version.json and the ?v= above</script>
+<script src="app.js?v=2026-12-05.7" defer></script>
+<link rel="stylesheet" href="crm.css?v=2026-12-05.7">
+<script src="crm.js?v=2026-12-05.7" defer></script>
+<script src="ops.js?v=2026-12-05.7" defer></script>
+<script src="phase3.js?v=2026-12-05.7" defer></script>
+<script src="team.js?v=2026-12-05.7" defer></script>
+<script src="ai.js?v=2026-12-05.7" defer></script>
+<script src="capture.js?v=2026-12-05.7" defer></script>
+<script src="imports.js?v=2026-12-05.7" defer></script>
+<script src="agenda.js?v=2026-12-05.7" defer></script>
+<script src="schedule.js?v=2026-12-05.7" defer></script>
+<script src="refresh.js?v=2026-12-05.7" defer></script>
+<script>window.SYS_VERSION = "2026-12-05.7"; // keep equal to version.json and the ?v= above</script>
 <style>
 :root{
   --ink:#000; --paper:#fff; --line:#e3e3e3; --soft:#f5f5f5; --muted:#6f6f6f; --graphite:#2a2a2a;
@@ -137,6 +137,9 @@ nav.bottom a[aria-current="page"] span{color:var(--lime-dark)}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:640px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + var(--safe-b));max-height:92vh;overflow:auto}
 .sheet h2{margin:0 0 4px;font-size:18px}
+.sheet-x{position:sticky;top:8px;height:0;margin-top:-8px;z-index:5;display:flex;justify-content:flex-end;pointer-events:none}
+.sheet-x button{pointer-events:auto;width:40px;height:40px;flex:0 0 40px;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:18px;font-weight:700;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer}
+.sheet-x + h2{padding-inline-end:48px;min-height:40px}
 
 /* detail */
 .detail h2{margin:0 0 6px;font-size:20px}
