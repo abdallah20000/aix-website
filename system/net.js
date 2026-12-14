@@ -7,6 +7,10 @@ const SB_KEY = "sb_publishable_PWiz7ybQJDngH5Ox3vkx6g_GuCQnQ1R"; // public (publ
 // On our own domains talk to supabase through /api/sb (functions/api/sb/[[path]].js): the office Wi-Fi blocks or drops supabase.co.
 // Anywhere else (a local file, another host) go direct.
 const SB_URL = /^(aixegypt\.com|www\.aixegypt\.com|.+\.pages\.dev)$/.test(location.hostname) ? location.origin + "/api/sb" : SB_DIRECT;
+// if /api/sb is missing on this host, fall back to the direct URL (rewrite in netFetch, no reload needed)
+let proxyOn = SB_URL !== SB_DIRECT;
+const isProxied = u => String(u && u.url || u).startsWith(location.origin + "/api/sb/");
+const viaProxy = u => (!proxyOn && typeof u === "string" && isProxied(u)) ? SB_DIRECT + u.slice((location.origin + "/api/sb").length) : u;
 // supabase-js names its session key after the URL host; keep the old name so changing the URL does not log anyone out
 const SB_STORAGE_KEY = "sb-xenrnhgxwhujyvtpwmsk-auth-token";
 
@@ -73,7 +77,12 @@ async function netFetch(input, init) {
     if (i > 0) { net.retrying++; paintBanner(); await netSleep(RETRY_WAIT[i - 1]); net.retrying--; }
     if (init && init.signal && init.signal.aborted) throw new DOMException("Aborted", "AbortError");
     try {
-      res = await fetch(input, init); last = null;
+      res = await fetch(viaProxy(input), init); last = null;
+      // the host has no /api/sb function (e.g. still served from Netlify): go direct from now on, same request again
+      if (res.status === 404 && proxyOn && isProxied(input) && !/json/.test(res.headers.get("content-type") || "")) {
+        proxyOn = false; logClientError("proxy", "/api/sb 404, switched to direct");
+        res = await fetch(viaProxy(input), init);
+      }
       if (![502, 503, 504].includes(res.status)) break;
       last = new Error("HTTP " + res.status);
     } catch (e) {
