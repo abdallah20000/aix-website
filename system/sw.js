@@ -1,7 +1,8 @@
 // نظام AIX — service worker: Web Push + install. No offline data caching (data is always live).
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
-self.addEventListener("fetch", () => {}); // network as usual
+// network as usual. Never answer or cache /api/sb/* (the Supabase proxy): a handler that does not call respondWith leaves it to the browser.
+self.addEventListener("fetch", e => { if (new URL(e.request.url).pathname.startsWith("/api/sb/")) return; });
 
 self.addEventListener("push", e => {
   let n = {};

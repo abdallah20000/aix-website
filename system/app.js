@@ -4,8 +4,7 @@
 // or when the sys_* functions are not in the database yet (SQL not run).
 "use strict";
 
-const SUPABASE_URL = "https://xenrnhgxwhujyvtpwmsk.supabase.co";
-const SUPABASE_KEY = "sb_publishable_PWiz7ybQJDngH5Ox3vkx6g_GuCQnQ1R"; // public (publishable) key, same as crm.html
+// the Supabase client is built in net.js (makeSb): proxy on our domains, retry, session key, banner
 const PUSH_FN = "/api/sys-push"; // Cloudflare Pages Function (functions/api/sys-push.js)
 const TZ = "Africa/Cairo";
 
@@ -229,7 +228,7 @@ async function boot() {
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault(); $("loginErr").textContent = "";
-  if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  if (!sb) sb = makeSb();
   if (!sb) { $("loginErr").textContent = "مكتبة الاتصال ما اتحمّلتش — جرّب تاني"; return; }
   $("loginBtn").disabled = true;
   const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
@@ -237,7 +236,7 @@ $("loginForm").addEventListener("submit", async e => {
   if (error) { $("loginErr").textContent = arErr(error); return; }
   demo = false; api = realApi(); boot();
 });
-function ensureSb() { if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); return sb; }
+function ensureSb() { if (!sb) sb = makeSb(); return sb; }
 $("signupBtn").onclick = async () => {
   $("loginErr").textContent = "";
   const email = $("email").value.trim(), password = $("password").value;
@@ -270,7 +269,7 @@ function paintHome(email) {
   } catch { /* no storage: normal load */ }
 }
 const forgetHome = () => { try { Object.keys(localStorage).filter(k => /^aix\.(home|fin)\./.test(k)).forEach(k => localStorage.removeItem(k)); } catch {} };
-$("logoutBtn").onclick = async () => { forgetHome(); if (!demo) await sb.auth.signOut(); demo = false; $("demoBar").classList.add("hidden"); location.hash = ""; showLogin(); };
+$("logoutBtn").onclick = async () => { forgetHome(); net.userSignOut = true; try { if (!demo) await sb.auth.signOut(); } finally { net.userSignOut = false; } demo = false; $("demoBar").classList.add("hidden"); location.hash = ""; showLogin(); };
 $("bellBtn").onclick = () => { location.hash = "#notifications"; };
 $("fab").onclick = () => openTaskForm();
 
@@ -603,8 +602,15 @@ async function viewAdmin() {
 (async function start() {
   const params = new URLSearchParams(location.search);
   if (!window.supabase) { showLogin(); $("loginErr").textContent = "مكتبة الاتصال ما اتحمّلتش — اتأكد من النت وجرّب تاني"; return; }
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  sb = makeSb();
   sb.auth.onAuthStateChange(async ev => {
+    // back to the login screen only on a real sign-out (or an invalid refresh token, which supabase-js reports the same way): never on a network error
+    if (ev === "SIGNED_OUT" && !net.userSignOut && !demo && !$("app").classList.contains("hidden")) {
+      logClientError("signed_out", "unexpected SIGNED_OUT");
+      showLogin(); toast("الجلسة خلصت — ادخل تاني");
+      return;
+    }
+    if (ev === "SIGNED_IN") setTimeout(flushErrors, 2000);
     if (ev !== "PASSWORD_RECOVERY") return;
     const p = window.prompt("اكتب الباسورد الجديد (8 حروف أو أكتر)");
     if (!p || p.length < 8) return toast("الباسورد لازم 8 حروف أو أكتر — اطلب اللينك تاني");

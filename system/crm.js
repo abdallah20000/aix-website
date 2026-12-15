@@ -613,7 +613,7 @@ $("signupBtn").onclick = async () => {
   $("loginErr").textContent = "";
   const email = $("email").value.trim(), password = $("password").value;
   if (!email || password.length < 8) { $("loginErr").textContent = "اكتب إيميلك وباسورد 8 حروف أو أكتر، وبعدين دوس «إنشاء حساب جديد»"; return; }
-  if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  if (!sb) sb = makeSb();
   if (!sb) { $("loginErr").textContent = "مكتبة الاتصال ما اتحمّلتش — جرّب تاني"; return; }
   $("signupBtn").disabled = true;
   const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });

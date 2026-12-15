@@ -333,3 +333,7 @@ table.own td.n{font-family:"Archivo",var(--font);text-align:center}
 .agpick{display:flex;align-items:flex-start;padding-top:4px}.agpick input{width:20px;height:20px}
 @media (max-width:420px){.mcell{min-height:64px}.mchip{font-size:9.5px}}
 @media (min-width:900px){.sched{width:min(1180px,96vw);margin-inline:calc((100% - min(1180px,96vw)) / 2)}.wscroll{max-height:640px}}
+
+/* net.js: «النت فصل» strip — fixed on top, above the header, RTL + phone safe */
+#netBar{position:fixed;top:0;inset-inline:0;z-index:200;background:var(--amber);color:#fff;text-align:center;font-weight:700;font-size:14px;line-height:1.4;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#netBar.hidden{display:none}

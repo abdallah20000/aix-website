@@ -12,6 +12,11 @@ Public site (index.html) and team tools behind Team Login:
   (114 to 125, run by hand in the Supabase SQL editor, in order); access is by sys_permissions, set from its admin screen.
   (114 to 121, run by hand in the Supabase SQL editor, in order); access is by sys_permissions, set from its admin screen.
 
+- Connection: on aixegypt.com / *.pages.dev the system talks to Supabase through our own proxy, `functions/api/sb/[[path]].js` (`/api/sb/*`),
+  so office Wi-Fi that blocks supabase.co does not matter. system/net.js builds the client (same session key, so nobody is logged out),
+  retries failed requests (0.6s, 1.5s, 4s), and shows a «النت فصل» strip. Connection errors are logged to `sys_client_errors`:
+  run `supabase/migrations/131_sys_client_errors.sql` by hand in the Supabase SQL editor (the app works without it).
+
 Data lives in Supabase; access is by role in the team_members table.
 
 Pushes to main deploy automatically to aixegypt.com via Netlify.
